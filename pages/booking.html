@@ -1,0 +1,65 @@
+<section id="booking">
+  <div class="container">
+    <div class="sec-head">
+      <h2>طلب الحجز</h2>
+      <p>اختر التواريخ وراجع التكلفة، ثم أرسل طلبك إلى إدارة الحجوزات.</p>
+      <p>رقم استقبال الحجوزات <a href="tel:+966535938971"><bdi dir="ltr">0535938971</bdi></a></p>
+    </div>
+    <div class="book-wrap">
+      <form class="form-card" id="bookForm">
+        <div class="f-group"><label for="mode">نوع الطلب</label><select id="mode" name="mode">
+          <option value="stay">إقامة فقط</option>
+          <option value="activity">فعالية فقط</option>
+          <option value="combined">إقامة مع فعالية</option>
+        <option value="service">استفسار عن خدمة أو عرض</option></select></div>
+        <fieldset id="stayFields">
+          <legend>الإقامة</legend>
+          <div class="f-group"><label for="unitSel">نوع الوحدة</label><select id="unitSel" required></select></div>
+          <div class="f-row">
+            <div class="f-group"><label for="checkin">الوصول</label><input type="date" id="checkin" required></div>
+            <div class="f-group"><label for="checkout">المغادرة</label><input type="date" id="checkout" required></div>
+          </div>
+          <div class="f-row">
+            <div class="f-group"><label for="adults">عدد البالغين</label><input type="number" id="adults" min="1" max="6" value="2" required></div>
+            <div class="f-group"><label for="kids">عدد الأطفال</label><input type="number" id="kids" min="0" max="5" value="0" required></div>
+          </div>
+        </fieldset>
+        <fieldset id="activityFields" hidden disabled>
+          <legend>الفعالية</legend>
+          <div class="f-group"><label for="activitySel">التجربة</label><select id="activitySel" required></select></div>
+          <div class="f-row">
+            <div class="f-group"><label for="activityDate">تاريخ الفعالية</label><input type="date" id="activityDate" required></div>
+            <div class="f-group"><label for="participants">عدد المشاركين</label><input type="number" id="participants" min="1" max="50" value="2" required></div>
+          </div>
+          <div class="f-group"><label for="activityTime">وقت الانطلاق المفضّل (اختياري)</label><input type="time" id="activityTime"><small id="timeHint"></small></div>
+          <div id="safariExtras" class="extras" hidden>
+            <p>إضافات السفاري الاختيارية · 50 ر.س للشخص لكل تجربة</p>
+            <label for="giraffe">إطعام الزرافات</label><input type="number" id="giraffe" min="0" max="50" value="0" disabled>
+            <label for="elephant">إطعام الفيلة</label><input type="number" id="elephant" min="0" max="50" value="0" disabled>
+          </div>
+        </fieldset>
+        <fieldset id="serviceFields" hidden disabled><legend>الخدمة المطلوبة</legend>
+<div class="f-group"><label for="serviceSel">الخدمة أو العرض</label><select id="serviceSel" required></select></div>
+<div class="f-group"><label for="serviceDate">التاريخ المقترح</label><input type="date" id="serviceDate" required></div>
+<div class="f-group"><label for="servicePeople">عدد الأشخاص</label><input type="number" id="servicePeople" min="1" max="750" value="2" required></div>
+<p>تراجع الإدارة الطلب وتؤكد السعر والتوفر.</p></fieldset><div class="f-group"><label for="gname">اسم مقدم الطلب</label><input id="gname" maxlength="80" autocomplete="name" required>
+        </div>
+        <div class="f-group"><label for="guestPhone">رقم الجوال الدولي</label><input type="tel" id="guestPhone" placeholder="+9665xxxxxxxx" autocomplete="tel" pattern="\+?[0-9 ]{8,20}" required></div>
+        <div class="f-row">
+          <div class="f-group"><label for="guestEmail">البريد الإلكتروني (اختياري)</label><input type="email" id="guestEmail" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com" dir="ltr"></div>
+          <div class="f-group"><label for="carPlate">رقم لوحة السيارة (اختياري)</label><input type="text" id="carPlate" maxlength="30" placeholder="مثال أ ب ج 1234"><small>أدخل أحرف وأرقام اللوحة كما تظهر على السيارة.</small></div>
+        </div>
+        <div class="f-group"><label for="notes">ملاحظات (اختياري)</label><textarea id="notes" rows="2" maxlength="300"></textarea></div>
+        <button type="submit" class="submit-btn">إرسال طلب الحجز</button>
+        <p class="form-note" id="policies">يُحفظ طلبك للمراجعة وتظهر لك حالته بعد الإرسال. راجع <a href="/terms/">شروط الحجز</a> و<a href="/cancellation/">سياسة التعديل والإلغاء</a>.</p>
+      </form>
+      <div id="bookingReceipt" class="form-card" hidden role="status"></div>
+      <template id="bookingContact"><a class="book-mini" href="https://wa.me/966535938971" rel="noopener noreferrer">متابعة الطلب عبر واتساب الحجوزات</a></template>
+      <aside class="quote-box">
+        <h4>ملخص التكلفة</h4>
+        <div id="quoteBody" aria-live="polite"><p class="quote-empty">أكمل تفاصيل الطلب ليظهر الحساب.</p></div>
+        <p class="quote-hint">تُحسب الجمعة والسبت بسعر نهاية الأسبوع. السعر والتوفر يُؤكَّدان بعد مراجعة الطلب.</p>
+      </aside>
+    </div>
+  </div>
+</section>

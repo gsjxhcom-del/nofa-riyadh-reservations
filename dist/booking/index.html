@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>طلب الحجز | منتجع نوفا راديسون كوليكشن</title>
+<meta name="description" content="احجز إقامتك في منتجع نوفا راديسون كوليكشن — فيلات خاصة بمسابح خاصة وحدائق وسط الكثبان الرملية الذهبية، على بعد 45 دقيقة من الرياض.">
+<meta property="og:title" content="طلب الحجز | منتجع نوفا راديسون كوليكشن">
+<meta property="og:description" content="57 فيلا خاصة بمسابح خاصة وحدائق وسط الكثبان الرملية الذهبية — 45 دقيقة من الرياض. مسبحان · سبا · سفاري · 5 مطاعم. استكشف الإقامة والفعاليات.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:image" content="https://nofa-riyadh-stay-requests.zoher66u.chatgpt.site/media/nofa-hero.webp">
+<meta property="og:image:alt" content="منظر جوي لمنتجع نوفا راديسون كوليكشن">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="طلب الحجز | منتجع نوفا راديسون كوليكشن">
+<meta name="twitter:image" content="https://nofa-riyadh-stay-requests.zoher66u.chatgpt.site/media/nofa-hero.webp">
+<meta name="theme-color" content="#1c2b23">
+<link rel="stylesheet" href="/nofa-base.css">
+<link rel="stylesheet" href="/nofa.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<!-- الهيدر -->
+<header>
+  <div class="container nav">
+    <a class="logo" href="/">
+      <div class="logo-mark">ن</div>
+      <div><h1>منتجع نوفا راديسون كوليكشن</h1><small>NOFA RIYADH · A RADISSON COLLECTION RESORT</small></div>
+    </a>
+    <nav aria-label="التنقل الرئيسي">
+      <ul id="mainNav">
+        <li><a href="/destination/">الوجهة</a></li>
+        <li><a href="/units/">الوحدات والأسعار</a></li>
+        <li><a href="/activities/">الأنشطة والترفيه</a></li>
+        <li><a href="/sports/">الرياضات والألعاب</a></li>
+        <li><a href="/spa/">السبا والعناية</a></li>
+        <li><a href="/events/">المناسبات والأعمال</a></li>
+        <li><a href="/safari/">السفاري</a></li>
+        <li><a href="/offers/">العروض الموسمية</a></li>
+        <li><a href="/booking/" aria-current="page">طلب الحجز</a></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="فتح القائمة" aria-expanded="false" aria-controls="mainNav"><span></span></button>
+    <a class="nav-cta" href="/booking/">اطلب حجزًا</a>
+  </div>
+</header>
+<main id="main">
+<section id="booking">
+  <div class="container">
+    <div class="sec-head">
+      <h2>طلب الحجز</h2>
+      <p>اختر التواريخ وراجع التكلفة، ثم أرسل طلبك إلى إدارة الحجوزات.</p>
+      <p>رقم استقبال الحجوزات <a href="tel:+966535938971"><bdi dir="ltr">0535938971</bdi></a></p>
+    </div>
+    <div class="book-wrap">
+      <form class="form-card" id="bookForm">
+        <div class="f-group"><label for="mode">نوع الطلب</label><select id="mode" name="mode">
+          <option value="stay">إقامة فقط</option>
+          <option value="activity">فعالية فقط</option>
+          <option value="combined">إقامة مع فعالية</option>
+        <option value="service">استفسار عن خدمة أو عرض</option></select></div>
+        <fieldset id="stayFields">
+          <legend>الإقامة</legend>
+          <div class="f-group"><label for="unitSel">نوع الوحدة</label><select id="unitSel" required></select></div>
+          <div class="f-row">
+            <div class="f-group"><label for="checkin">الوصول</label><input type="date" id="checkin" required></div>
+            <div class="f-group"><label for="checkout">المغادرة</label><input type="date" id="checkout" required></div>
+          </div>
+          <div class="f-row">
+            <div class="f-group"><label for="adults">عدد البالغين</label><input type="number" id="adults" min="1" max="6" value="2" required></div>
+            <div class="f-group"><label for="kids">عدد الأطفال</label><input type="number" id="kids" min="0" max="5" value="0" required></div>
+          </div>
+        </fieldset>
+        <fieldset id="activityFields" hidden disabled>
+          <legend>الفعالية</legend>
+          <div class="f-group"><label for="activitySel">التجربة</label><select id="activitySel" required></select></div>
+          <div class="f-row">
+            <div class="f-group"><label for="activityDate">تاريخ الفعالية</label><input type="date" id="activityDate" required></div>
+            <div class="f-group"><label for="participants">عدد المشاركين</label><input type="number" id="participants" min="1" max="50" value="2" required></div>
+          </div>
+          <div class="f-group"><label for="activityTime">وقت الانطلاق المفضّل (اختياري)</label><input type="time" id="activityTime"><small id="timeHint"></small></div>
+          <div id="safariExtras" class="extras" hidden>
+            <p>إضافات السفاري الاختيارية · 50 ر.س للشخص لكل تجربة</p>
+            <label for="giraffe">إطعام الزرافات</label><input type="number" id="giraffe" min="0" max="50" value="0" disabled>
+            <label for="elephant">إطعام الفيلة</label><input type="number" id="elephant" min="0" max="50" value="0" disabled>
+          </div>
+        </fieldset>
+        <fieldset id="serviceFields" hidden disabled><legend>الخدمة المطلوبة</legend>
+<div class="f-group"><label for="serviceSel">الخدمة أو العرض</label><select id="serviceSel" required></select></div>
+<div class="f-group"><label for="serviceDate">التاريخ المقترح</label><input type="date" id="serviceDate" required></div>
+<div class="f-group"><label for="servicePeople">عدد الأشخاص</label><input type="number" id="servicePeople" min="1" max="750" value="2" required></div>
+<p>تراجع الإدارة الطلب وتؤكد السعر والتوفر.</p></fieldset><div class="f-group"><label for="gname">اسم مقدم الطلب</label><input id="gname" maxlength="80" autocomplete="name" required>
+        </div>
+        <div class="f-group"><label for="guestPhone">رقم الجوال الدولي</label><input type="tel" id="guestPhone" placeholder="+9665xxxxxxxx" autocomplete="tel" pattern="\+?[0-9 ]{8,20}" required></div>
+        <div class="f-row">
+          <div class="f-group"><label for="guestEmail">البريد الإلكتروني (اختياري)</label><input type="email" id="guestEmail" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com" dir="ltr"></div>
+          <div class="f-group"><label for="carPlate">رقم لوحة السيارة (اختياري)</label><input type="text" id="carPlate" maxlength="30" placeholder="مثال أ ب ج 1234"><small>أدخل أحرف وأرقام اللوحة كما تظهر على السيارة.</small></div>
+        </div>
+        <div class="f-group"><label for="notes">ملاحظات (اختياري)</label><textarea id="notes" rows="2" maxlength="300"></textarea></div>
+        <button type="submit" class="submit-btn">إرسال طلب الحجز</button>
+        <p class="form-note" id="policies">يُحفظ طلبك للمراجعة وتظهر لك حالته بعد الإرسال. راجع <a href="/terms/">شروط الحجز</a> و<a href="/cancellation/">سياسة التعديل والإلغاء</a>.</p>
+      </form>
+      <div id="bookingReceipt" class="form-card" hidden role="status"></div>
+      <template id="bookingContact"><a class="book-mini" href="https://wa.me/966535938971" rel="noopener noreferrer">متابعة الطلب عبر واتساب الحجوزات</a></template>
+      <aside class="quote-box">
+        <h4>ملخص التكلفة</h4>
+        <div id="quoteBody" aria-live="polite"><p class="quote-empty">أكمل تفاصيل الطلب ليظهر الحساب.</p></div>
+        <p class="quote-hint">تُحسب الجمعة والسبت بسعر نهاية الأسبوع. السعر والتوفر يُؤكَّدان بعد مراجعة الطلب.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="container">
+    <div class="footer-credentials">رخصة سياحية رقم 10010354 · تقييم الضيوف 9.0/10</div><div class="foot-grid">
+      <div>
+        <h5>منتجع نوفا راديسون كوليكشن</h5>
+        <p>‏Nofa Riyadh, A Radisson Collection Resort<br>وسط الكثبان الرملية الذهبية على طريق الرياض — مكة، مخارج 857 (12)، العلوة — طبرك.</p>
+      </div>
+      <div>
+        <h5>روابط سريعة</h5>
+        <ul>
+          <li><a href="/destination/">الوجهة</a></li>
+          <li><a href="/safari/">السفاري</a></li>
+          <li><a href="/units/">الوحدات والأسعار</a></li>
+          <li><a href="/destination/#facilities">المرافق</a></li>
+          <li><a href="/booking/">الحجز</a></li>
+          <li><a href="/terms/">شروط الحجز</a></li>
+          <li><a href="/cancellation/">سياسة التعديل والإلغاء</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>معلومات مفيدة</h5>
+        <a href="/admin/">إدارة الحجوزات</a>
+        <ul>
+          <li>مطار الملك خالد الدولي: نحو 125 كم بالسيارة</li>
+          <li><a href="/destination/#location">خريطة موقع المنتجع</a></li>
+          <li>🏙️ وسط الرياض: 45 دقيقة</li>
+          <li>✅ واي فاي مجاني 9.0</li>
+          <li>🅿️ مواقف خاصة مجانية</li>
+        </ul>
+      </div>
+    </div>
+    <div class="copy">منصة مستقلة لتنسيق طلبات الإقامة والفعاليات. تأكيد السعر والتوفر يتم بعد مراجعة الطلب.</div>
+  </div>
+</footer>
+
+<!-- زر الحجز -->
+<a class="wa-float" id="waFloat" href="/booking/" rel="noopener" aria-label="فتح طلب الحجز">
+  <svg viewbox="0 0 32 32"><path d="M16 .8C7.6.8.8 7.6.8 16c0 2.7.7 5.3 2 7.6L.7 31.3l7.9-2.1c2.2 1.2 4.8 1.9 7.4 1.9 8.4 0 15.2-6.8 15.2-15.2S24.4.8 16 .8zm0 27.6c-2.4 0-4.7-.6-6.7-1.8l-.5-.3-4.7 1.2 1.3-4.6-.3-.5c-1.3-2.1-2-4.4-2-6.9C3.1 8.9 8.9 3.1 16 3.1S28.9 8.9 28.9 16 23.1 28.4 16 28.4zm7-9.4c-.4-.2-2.3-1.1-2.6-1.3-.4-.1-.7-.2-.9.2-.3.4-1 1.3-1.2 1.5-.2.3-.4.3-.8.1-.4-.2-1.6-.6-3.1-1.9-1.1-1-1.9-2.3-2.1-2.7-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.7.1-.3.1-.5 0-.7-.1-.2-.9-2.2-1.3-3-.3-.8-.6-.7-.9-.7h-.8c-.3 0-.7.1-1.1.5-.4.4-1.5 1.4-1.5 3.5s1.5 4 1.7 4.3c.2.3 3 4.6 7.2 6.4 1 .4 1.8.7 2.4.9 1 .3 1.9.3 2.6.2.8-.1 2.3-1 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.2-.4-.3-.8-.5z"></path></svg>
+</a>
+<dialog class="service-image-dialog" id="serviceImageDialog" aria-labelledby="serviceImageCaption">
+  <button type="button" class="outline" id="closeServiceImage" autofocus>إغلاق</button>
+  <figure><img id="serviceImage" alt=""><figcaption id="serviceImageCaption"></figcaption></figure>
+</dialog>
+<script type="module" src="/nofa.mjs"></script>
+</body>
+</html>

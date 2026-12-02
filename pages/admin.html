@@ -1,0 +1,14 @@
+<section class="admin-shell">
+  <div class="container">
+    <div class="admin-heading"><div><h2>إدارة طلبات الحجز</h2><p>راجع الطلبات وحدّث حالتها.</p></div><button id="refreshRequests" class="outline">تحديث الطلبات</button></div>
+    <div class="admin-tools">
+      <button id="enablePush" class="book-mini">تفعيل إشعارات الجوال</button>
+      <button id="testPush" class="outline">اختبار الإشعارات</button>
+      <label for="statusFilter">عرض الحالة</label><select id="statusFilter"><option value="">كل الطلبات</option><option value="review">قيد المراجعة</option><option value="approved">موافقة مبدئية</option><option value="awaiting_payment">بانتظار الدفع</option><option value="confirmed">تم التأكيد</option><option value="rejected">مرفوض</option></select>
+    </div>
+    <details class="install-guide"><summary>إضافة التطبيق إلى شاشة الجوال</summary><p>على الآيفون افتح هذه الصفحة في Safari، واضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية». افتح التطبيق من الأيقونة، وسجّل الدخول بحساب المالك، ثم اضغط «تفعيل إشعارات الجوال» واسمح بالإشعارات.</p><p>على Android استخدم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» من قائمة المتصفح. يحتاج التطبيق اتصالًا بالإنترنت لعرض الطلبات وتحديثها.</p></details>
+    <p id="adminMessage" role="status"></p>
+    <div id="adminRequests" class="admin-list"></div>
+  </div>
+</section>
+<script type="module" src="/admin.mjs"></script>
