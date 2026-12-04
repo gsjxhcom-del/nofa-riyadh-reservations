@@ -193,3 +193,8 @@ nav a[aria-current="page"] {
 .service-image-dialog img { display:block; width:100%; max-height:75svh; object-fit:contain; }
 .service-image-dialog figcaption { margin-top:.45rem; }
 .din .service-photo figcaption { color:#e0d8c6; }
+
+/* Visible service rates before opening the booking form. */
+.service-rate { display:block; margin:.65rem 0; font-weight:700; color:var(--gold-dark,#755a23); }
+
+.admin-overlap { color:#92520e; background:#fff1d5; border-radius:.5rem; padding:.6rem; font-weight:700; }

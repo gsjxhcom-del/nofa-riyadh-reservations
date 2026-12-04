@@ -13,9 +13,9 @@ export const units = [
     "pricing": {
       "currency": "SAR",
       "unit": "per_night",
-      "weekday": 800,
-      "weekend": 1200,
-      "display_ar": "وسط الأسبوع: 800 ر.س / ليلة | نهاية الأسبوع (الويكند): 1,200 ر.س / ليلة"
+      "weekday": 1200,
+      "weekend": 800,
+      "display_ar": "وسط الأسبوع: 1,200 ر.س / ليلة | نهاية الأسبوع (الويكند): 800 ر.س / ليلة"
     },
     "photos": [
       {

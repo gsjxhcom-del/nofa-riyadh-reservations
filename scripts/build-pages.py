@@ -1,4 +1,5 @@
 from html import escape
+import json, re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -6,6 +7,20 @@ pages = root / "pages"
 dist = root / "dist"
 layout = (pages / "layout.html").read_text()
 site = "منتجع نوفا راديسون كوليكشن"
+services_text = (dist / "nofa-services.mjs").read_text().strip()
+services = {item["id"]: item for item in json.loads(services_text.removeprefix("export const services = ").removesuffix(";"))}
+
+def with_service_prices(body):
+    def price_label(match):
+        service = services[match.group(1)]
+        if service.get("priceUnit") == "per_person_hour":
+            label = f'{service["price"]:,} ر.س للشخص / ساعة · 3:00 م – 10:00 م'
+        elif service.get("freeAge") == 5:
+            label = "الطفل بعمر خمس سنوات مجانًا · بقية الأسعار عند الطلب"
+        else:
+            label = "السعر عند الطلب"
+        return f'<span class="service-rate">{escape(label)}</span> ' + match.group(0)
+    return re.sub(r'<a\b[^>]*href="/booking/\?service=([a-z0-9-]+)"[^>]*>', price_label, body)
 
 routes = {
     "home": ("", ""),
@@ -30,7 +45,7 @@ for page, (label, directory) in routes.items():
             continue
         current = ' aria-current="page"' if key == page else ""
         links.append(f'<li><a href="/{path}/"{current}>{escape(section)}</a></li>')
-    body = (pages / f"{page}.html").read_text()
+    body = with_service_prices((pages / f"{page}.html").read_text())
     html = layout.replace("{{title}}", escape(title)).replace("{{navigation}}", "\n        ".join(links))
     html = html.replace("{{content}}", body.rstrip())
     target = dist / directory / "index.html"

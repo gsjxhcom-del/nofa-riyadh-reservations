@@ -15,13 +15,13 @@ export const activities = [
     note: 'يُؤكَّد السعر ووقت الانطلاق ونوع المركبة عند الطلب.',
   },
   {
-    id: 'horse', category: 'safari', name: 'سفاري الخيل', weekday: 200, weekend: 250,
+    id: 'horse', minAge: 7, category: 'safari', name: 'سفاري الخيل', weekday: 200, weekend: 250,
     first: '07:00', last: '16:00', closes: '17:00', arrivalMinutes: 30,
     description: 'جولة على ظهور الخيل العربية مع مرشدين عبر مسارات رملية وسهول مفتوحة، مع فرصة لمشاهدة الحياة البرية.',
     note: 'المشاركة من عمر 7 سنوات.',
   },
   {
-    id: 'camel', category: 'safari', name: 'سفاري الجمال', weekday: 200, weekend: 250,
+    id: 'camel', minAge: 7, category: 'safari', name: 'سفاري الجمال', weekday: 200, weekend: 250,
     first: '07:00', last: '16:00', closes: '17:00', arrivalMinutes: 30,
     description: 'جولة على ظهور الجمال برفقة مرشدين عبر الكثبان والمسارات الصحراوية، مع فرصة لمشاهدة الغزلان والزرافات.',
     note: 'المشاركة من عمر 7 سنوات.',
@@ -58,12 +58,32 @@ export function nextDate(value) {
 }
 
 export function getQuote(request, today = todayInRiyadh()) {
+  if (!request || typeof request !== 'object' || Array.isArray(request)) return error('تفاصيل الطلب غير صحيحة.');
   const { mode } = request;
   if (mode === 'service') {
     const service = services.find(item => item.id === request.service);
     const date = dateNumber(request.serviceDate);
     if (!service || !Number.isFinite(date) || request.serviceDate < today || !isCount(request.servicePeople, 1, 750)) return error('اختر الخدمة وتاريخًا من اليوم فصاعدًا وعدد الأشخاص من 1 إلى 750.');
-    return { service, total: null, knownTotal: 0, stay: null, event: null };
+    if (service.validThrough && service.validThrough < today) return error('انتهت صلاحية العرض. اختر عرضًا آخر.');
+    let total = null;
+    let hours = null;
+    let freeGuests = null;
+    if (service.priceUnit === 'per_person_hour') {
+      hours = request.serviceHours ?? 1;
+      if (!isCount(hours, 1, service.maxHours)) return error('اختر عدد ساعات الخدمة ضمن المدة المسموحة.');
+      const time = request.serviceTime;
+      if (time != null && time !== '') {
+        const toMinutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+        if (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || time < service.first || toMinutes(time) + hours * 60 > toMinutes(service.closes)) return error('اختر موعدًا بين 15:00 و22:00 يسمح بمدة الحجز كاملة.');
+      }
+      total = service.price * request.servicePeople * hours;
+    }
+    if (service.freeAge === 5) {
+      freeGuests = request.serviceFreeAge5 ?? 0;
+      if (!isCount(freeGuests, 0, request.servicePeople)) return error('عدد الأطفال بعمر خمس سنوات لا يتجاوز عدد الأشخاص.');
+      if (freeGuests === request.servicePeople) total = 0;
+    }
+    return { service, hours, freeGuests, total, knownTotal: total ?? 0, stay: null, event: null };
   }
   if (!['stay', 'activity', 'combined'].includes(mode)) return error('اختر نوع الطلب.');
   const todayStamp = dateNumber(today);
@@ -83,7 +103,7 @@ export function getQuote(request, today = todayInRiyadh()) {
     const weekendNights = Array.from({ length: nights }, (_, i) => start + i * day).filter(isWeekend).length;
     const weekdayNights = nights - weekendNights;
     const { weekday, weekend } = unit.pricing;
-    const total = weekday === null || weekend === null ? null : weekday * weekdayNights + weekend * weekendNights;
+    const total = (weekdayNights && weekday === null) || (weekendNights && weekend === null) ? null : (weekday ?? 0) * weekdayNights + (weekend ?? 0) * weekendNights;
     stay = { unit, start, end, total, nights, weekdayNights, weekendNights };
   }
 
@@ -94,8 +114,9 @@ export function getQuote(request, today = todayInRiyadh()) {
     if (stay && (date < stay.start || date > stay.end)) return error('اختر تاريخ فعالية بين الوصول والمغادرة.');
     const cap = stay ? request.adults + request.kids : 50;
     if (!isCount(request.participants, 1, cap)) return error('عدد المشاركين يجب أن يكون بين 1 و' + cap + '.');
+    if (activity.minAge && request.ageConfirmed !== true) return error('أكّد أن جميع المشاركين بعمر ' + activity.minAge + ' سنوات فأكثر.');
     const time = request.activityTime;
-    if (time && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || (activity.first && (time < activity.first || time > activity.last)))) {
+    if (time != null && time !== '' && (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || (activity.first && (time < activity.first || time > activity.last)))) {
       return error('اختر وقتًا ضمن ساعات انطلاق الفعالية.');
     }
     const extras = activity.id === 'wild' ? [request.giraffe, request.elephant] : [0, 0];

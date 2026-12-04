@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const labels = { review:'قيد المراجعة', approved: 'موافقة مبدئية', awaiting_payment:'بانتظار الدفع', confirmed:'تم تأكيد حجزك', rejected:'مرفوض' };
 let requests = [];
 let busy = false;
+let page = 1, pageLimit = 50, total = 0, refreshAgain = false, searchTimer;
 const message = text => $('adminMessage').textContent = text;
 
 async function api(path, options = {}) {
@@ -19,8 +20,7 @@ function element(tag, text, className) {
 }
 
 function render() {
-  const filter = $('statusFilter').value;
-  const visible = requests.filter(row => !filter || row.status === filter);
+  const visible = requests;
   const cards = visible.map(row => {
     const card = document.createElement('article');
     card.className = 'admin-request';
@@ -29,7 +29,8 @@ function render() {
     card.append(element('p', 'مرجع الطلب · ' + row.id));
     card.append(element('p', 'الجوال · ' + row.phone));
     card.append(element('p', 'استلام الطلب · ' + new Date(row.created_at.replace(' ','T')+'Z').toLocaleString('ar-SA')));
-    if (quote.service) card.append(element('p', quote.service.name + ' · ' + payload.serviceDate + ' · الأشخاص ' + payload.servicePeople));
+    if (quote.service) card.append(element('p', quote.service.name + ' · ' + payload.serviceDate + ' · الأشخاص ' + payload.servicePeople + (quote.hours ? ' · الساعات ' + quote.hours : '') + (payload.serviceTime ? ' · ' + payload.serviceTime : '') + (quote.freeGuests ? ' · الأطفال المجانيون ' + quote.freeGuests : '')));
+    if (row.overlappingConfirmed) card.append(element('p','تنبيه: توجد ' + row.overlappingConfirmed + ' طلبات مؤكدة متداخلة من نوع الوحدة نفسه. راجع عدد الوحدات الفعلي قبل التأكيد.','admin-overlap'));
     if (quote.stay) card.append(element('p', quote.stay.unit.name_ar + ' · ' + payload.checkin + ' إلى ' + payload.checkout), element('p', 'الضيوف · ' + payload.adults + ' بالغ / ' + payload.kids + ' طفل'));
     if (quote.event) card.append(element('p', quote.event.activity.name + ' · ' + payload.activityDate + ' · ' + (payload.activityTime || 'الموعد يُراجع') + ' · المشاركون ' + payload.participants));
     if (quote.event?.extrasTotal) card.append(element('p', 'إطعام الزرافات · ' + quote.event.extras[0] + ' / إطعام الفيلة · ' + quote.event.extras[1]));
@@ -54,21 +55,61 @@ function render() {
     };
     controls.append(select,save);
     card.append(controls);
+    const history = document.createElement('details');
+    history.append(element('summary','سجل الحالات'));
+    const historyItems = element('div','');
+    history.append(historyItems);
+    let loaded = false;
+    history.addEventListener('toggle',async () => {
+      if (!history.open || loaded) return;
+      historyItems.textContent = 'جارٍ التحميل…';
+      try {
+        const data = await api('/api/admin/requests/'+row.id+'/history');
+        historyItems.replaceChildren(...data.history.map(entry=>element('p', (labels[entry.status] || entry.status) + ' · ' + (entry.actor === 'guest' ? 'العميل' : 'الإدارة') + ' · ' + new Date(entry.created_at.replace(' ','T')+'Z').toLocaleString('ar-SA',{timeZone:'Asia/Riyadh'}))));
+        if (!data.history.length) historyItems.textContent='لا يوجد سجل.';
+        loaded=true;
+      } catch(error) {historyItems.textContent=error.message;}
+    });
+    card.append(history);
     return card;
   });
   $('adminRequests').replaceChildren(...cards);
   if (!cards.length) $('adminRequests').append(element('p','لا توجد طلبات مطابقة.'));
+  $('pageInfo').textContent = 'الصفحة ' + page + ' / ' + Math.max(1,Math.ceil(total/pageLimit)) + ' · ' + total + ' طلب';
+  $('prevRequests').disabled = page <= 1;
+  $('nextRequests').disabled = page * pageLimit >= total;
+  $('exportRequests').disabled = cards.length === 0;
 }
 
 async function refresh() {
-  if (busy) return;
+  if (busy) { refreshAgain = true; return; }
   busy = true;
-  try { requests = (await api('/api/admin/requests')).requests; render(); }
-  catch (error) { message(error.message); }
-  finally { busy = false; }
+  try {
+    const params = new URLSearchParams({page:String(page),status:$('statusFilter').value,q:$('requestSearch').value.trim()});
+    const data = await api('/api/admin/requests?'+params);
+    requests = data.requests; total = data.total; pageLimit = data.limit;
+    if (page > Math.max(1,Math.ceil(total/pageLimit))) {page = Math.max(1,Math.ceil(total/pageLimit));refreshAgain=true;}
+    else render();
+  } catch (error) { message(error.message); }
+  finally { busy = false; if(refreshAgain){refreshAgain=false;refresh();} }
 }
 
-$('statusFilter').onchange = render;
+function csvCell(value) {
+  let text = String(value ?? '');
+  // Protect CSV readers against spreadsheet formula injection.
+  if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+  return '"' + text.replaceAll('"','""') + '"';
+}
+$('exportRequests').onclick = () => {
+  const rows = [['مرجع الطلب','الاسم','الجوال','البريد','الوحدة / الخدمة','الوصول / تاريخ الخدمة','المغادرة','الحالة','الإجمالي التقديري (ر.س)']];
+  for (const {id,guest_name,phone,payload,quote,status} of requests) rows.push([id,guest_name,phone,payload.email,quote.stay?.unit.name_ar || quote.service?.name || quote.event?.activity.name,payload.checkin || payload.serviceDate || payload.activityDate,payload.checkout,labels[status],quote.total ?? 'عند الطلب']);
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='nofa-bookings-page-'+page+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('statusFilter').onchange = () => {page=1;refresh();};
+$('requestSearch').oninput = () => {clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=1;refresh();},250);};
+$('prevRequests').onclick = () => {if(page>1){page--;refresh();}};
+$('nextRequests').onclick = () => {if(page*pageLimit<total){page++;refresh();}};
 $('refreshRequests').onclick = refresh;
 $('enablePush').onclick = async () => {
   try {
@@ -96,5 +137,5 @@ $('testPush').onclick = async () => {
   } catch (error) { message(error.message); }
 };
 await refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+setInterval(() => { if (!document.hidden && !document.querySelector('.admin-request details[open]') && !document.activeElement?.closest('.admin-request')) refresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('.admin-request details[open]') && !document.activeElement?.closest('.admin-request')) refresh(); });

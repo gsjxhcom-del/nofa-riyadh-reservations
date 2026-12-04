@@ -77,7 +77,12 @@ export const services = [
   },
   {
     "id": "activities-20",
-    "name": "البولينج"
+    "name": "البولينج",
+    "price": 100,
+    "priceUnit": "per_person_hour",
+    "first": "15:00",
+    "closes": "22:00",
+    "maxHours": 7
   },
   {
     "id": "activities-21",
@@ -89,18 +94,35 @@ export const services = [
   },
   {
     "id": "offers-23",
-    "name": "باقة العطلة العائلية"
+    "name": "باقة العطلة العائلية",
+    "validThrough": "2026-12-31"
   },
   {
     "id": "offers-24",
-    "name": "باقة أكوارابيا لشخصين"
+    "name": "باقة أكوارابيا لشخصين",
+    "validThrough": "2026-12-31"
   },
   {
     "id": "offers-25",
-    "name": "باقة سيكس فلاجز لشخصين"
+    "name": "باقة سيكس فلاجز لشخصين",
+    "validThrough": "2026-12-31"
   },
   {
     "id": "offers-26",
-    "name": "سفاري الخيل للمجموعات"
+    "name": "سفاري الخيل للمجموعات",
+    "validThrough": "2026-11-30"
+  },
+  {
+    "id": "entry-ticket",
+    "name": "تذكرة دخول المنتجع"
+  },
+  {
+    "id": "breakfast",
+    "name": "بوفيه الإفطار",
+    "freeAge": 5
+  },
+  {
+    "id": "adventure-package",
+    "name": "باقة التشويق والمغامرة"
   }
 ];

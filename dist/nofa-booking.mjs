@@ -21,9 +21,14 @@ export function initBooking() {
 
   const serviceSel = $('serviceSel');
   serviceSel.add(new Option('اختر الخدمة أو العرض', ''));
-  services.forEach(service => serviceSel.add(new Option(service.name, service.id)));
+  const availableServices = services.filter(service => !service.validThrough || service.validThrough >= todayInRiyadh());
+  availableServices.forEach(service => {
+    const label = service.priceUnit === 'per_person_hour' ? service.name + ' — ' + money(service.price) + ' للشخص/ساعة' : service.name;
+    serviceSel.add(new Option(label, service.id));
+  });
   const selection = new URLSearchParams(window.location.search);
-  const selectedService = services.find(service => service.id === selection.get('service'));
+  const selectedService = availableServices.find(service => service.id === selection.get('service'));
+  if (selection.has('service')) modes.value = 'service';
   if (selectedService) {
     modes.value = 'service';
     serviceSel.value = selectedService.id;
@@ -43,11 +48,12 @@ export function initBooking() {
 
   function requestValues() {
     return {
-      service: serviceSel.value, serviceDate: $('serviceDate').value, servicePeople: $('servicePeople').valueAsNumber,
+      service: serviceSel.value, serviceDate: $('serviceDate').value, servicePeople: $('servicePeople').valueAsNumber, serviceHours: $('serviceHours').valueAsNumber,
+      serviceTime: $('serviceTime').value, serviceFreeAge5: $('serviceFreeAge5').valueAsNumber,
       mode: modes.value, unit: Number(unitSel.value), checkin: checkin.value, checkout: checkout.value,
       adults: $('adults').valueAsNumber, kids: $('kids').valueAsNumber, activity: activitySel.value,
       activityDate: activityDate.value, activityTime: activityTime.value, participants: participants.valueAsNumber,
-      giraffe: $('giraffe').valueAsNumber, elephant: $('elephant').valueAsNumber
+      giraffe: $('giraffe').valueAsNumber, elephant: $('elephant').valueAsNumber, ageConfirmed: $('ageConfirmed').checked
     };
   }
 
@@ -59,15 +65,30 @@ export function initBooking() {
     fieldset('activityFields', request.mode === 'activity' || combined);
     fieldset('serviceFields', request.mode === 'service');
     $('serviceDate').min = today;
+    const service = availableServices.find(item => item.id === request.service);
+    const isService = request.mode === 'service';
+    const hourly = isService && service?.priceUnit === 'per_person_hour';
+    const breakfast = isService && service?.freeAge === 5;
+    $('serviceHourly').hidden = !hourly;
+    $('serviceHours').disabled = !hourly;
+    $('serviceTime').disabled = !hourly;
+    $('serviceBreakfast').hidden = !breakfast;
+    $('serviceFreeAge5').disabled = !breakfast;
+    $('serviceFreeAge5').max = Number.isInteger(request.servicePeople) ? request.servicePeople : 750;
+    $('serviceHint').textContent = hourly ? '100 ر.س للشخص في الساعة · من 15:00 إلى 22:00.' : breakfast ? 'الطفل بعمر خمس سنوات مجانًا؛ أسعار بقية الأعمار عند الطلب.' : 'تراجع الإدارة الطلب وتؤكد السعر والتوفر.';
     checkin.min = today;
     checkout.min = nextDate(checkin.value || today);
     activityDate.min = combined && checkin.value > today ? checkin.value : today;
     activityDate.max = combined && checkout.value >= activityDate.min ? checkout.value : '';
     const activity = activities.find(item => item.id === request.activity);
+    const ageRestricted = (request.mode === 'activity' || combined) && Boolean(activity?.minAge);
+    $('ageConfirmation').hidden = !ageRestricted;
+    $('ageConfirmed').disabled = !ageRestricted;
+    if (!ageRestricted) $('ageConfirmed').checked = false;
     activityTime.min = activity?.first ?? '';
     activityTime.max = activity?.last ?? '';
     $('timeHint').textContent = activity?.first ? 'أول انطلاق ' + activity.first + ' · آخر انطلاق ' + activity.last : '';
-    const feeding = request.mode !== 'stay' && request.activity === 'wild';
+    const feeding = (request.mode === 'activity' || combined) && request.activity === 'wild';
     $('safariExtras').hidden = !feeding;
     for (const input of [$('giraffe'), $('elephant')]) {
       input.disabled = !feeding;
@@ -97,7 +118,11 @@ export function initBooking() {
       return;
     }
     const rows = [];
-    if (quote.service) rows.push(line(quote.service.name, 'السعر والتوفر عند المراجعة'));
+    if (quote.service) {
+      rows.push(line(quote.service.name, quote.total === null ? 'السعر والتوفر عند المراجعة' : money(quote.total)));
+      if (quote.hours) rows.push(line('مدة الخدمة', quote.hours + ' ساعة'));
+      if (quote.freeGuests) rows.push(line('الأطفال بعمر خمس سنوات (مجانًا)', String(quote.freeGuests)));
+    }
     if (stay) {
       rows.push(line(stay.unit.name_ar, stay.total === null ? 'السعر عند الطلب' : money(stay.total)));
       rows.push(line('الليالي', stay.weekdayNights + ' وسط الأسبوع · ' + stay.weekendNights + ' نهاية الأسبوع'));
@@ -139,7 +164,9 @@ export function initBooking() {
       if (!response.ok) throw new Error(data.error || 'تعذر حفظ الطلب.');
       session.id = data.id;
       sessionStorage.setItem('nofa-request', JSON.stringify(session));
-      showReceipt(session);
+      const contact = showReceipt(session);
+      // The request is persisted first. Opening a prefilled conversation never sends a message.
+      window.location.assign(contact);
     } catch (error) {
       $('quoteBody').textContent = error.message;
     } finally { button.disabled = false; button.textContent = 'إرسال طلب الحجز'; }
@@ -182,6 +209,7 @@ export function initBooking() {
 
     check();
     box.scrollIntoView();
+    return contact.href;
   }
   try {
     const previous = JSON.parse(sessionStorage.getItem('nofa-request') || 'null');
