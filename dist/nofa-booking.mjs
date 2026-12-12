@@ -1,3 +1,4 @@
+import { bookingLink } from './nofa-whatsapp.mjs';
 import { services } from './nofa-services.mjs';
 import { units } from './nofa-units.mjs';
 import { activities, getQuote, nextDate, todayInRiyadh } from './nofa-pricing.mjs';
@@ -113,79 +114,14 @@ export function initBooking() {
 
   form.addEventListener('input', sync);
   form.addEventListener('change', sync);
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', event => {
     event.preventDefault();
-    const { request, quote } = sync();
-    if (quote.error) {
-      $('quoteBody').setAttribute('tabindex', '-1');
-      $('quoteBody').focus();
-      return;
-    }
-    const button = form.querySelector('button[type="submit"]');
-    button.disabled = true;
-    button.textContent = 'جارٍ إرسال الطلب…';
+    const {request, quote} = sync();
+    if (quote.error || !form.reportValidity()) return;
     try {
-      let session;
-      try { session = JSON.parse(sessionStorage.getItem('nofa-request') || 'null'); } catch {}
-      if (!session) {
-        session = { requestKey: crypto.randomUUID(), token: Array.from(crypto.getRandomValues(new Uint8Array(32)), n=>n.toString(16).padStart(2,'0')).join('') };
-        sessionStorage.setItem('nofa-request', JSON.stringify(session));
-      }
-      const response = await fetch('/api/requests', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({request,requestKey:session.requestKey,token:session.token,name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),carPlate:$('carPlate').value.trim(),notes:$('notes').value.trim()})
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'تعذر حفظ الطلب.');
-      session.id = data.id;
-      sessionStorage.setItem('nofa-request', JSON.stringify(session));
-      showReceipt(session);
-    } catch (error) {
-      $('quoteBody').textContent = error.message;
-    } finally { button.disabled = false; button.textContent = 'إرسال طلب الحجز'; }
+      const link = bookingLink(request, quote, {name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),notes:$('notes').value.trim()});
+      window.location.assign(link);
+    } catch (error) { $('quoteBody').textContent = error.message; }
   });
-
-  function showReceipt(session) {
-    form.hidden = true;
-    const box = $('bookingReceipt');
-    box.hidden = false;
-    box.replaceChildren();
-    const heading = document.createElement('h3');
-    heading.textContent = 'تم استلام طلبك';
-    const ref = document.createElement('p');
-    ref.textContent = 'مرجع الطلب · ' + session.id;
-    const state = document.createElement('p');
-    state.setAttribute('aria-live','polite');
-    const refresh = document.createElement('button');
-    refresh.type = 'button';
-    refresh.className = 'outline';
-    refresh.textContent = 'تحديث حالة الطلب';
-    async function check() {
-      try {
-        const response = await fetch('/api/status/'+session.id, {headers:{'X-Booking-Token':session.token}});
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
-        state.textContent = {review:'قيد المراجعة',approved: 'موافقة مبدئية', awaiting_payment:'بانتظار الدفع',confirmed:'تم تأكيد حجزك',rejected:'مرفوض'}[data.status];
-      } catch (error) { state.textContent=error.message || 'تعذر تحديث الحالة.'; }
-    }
-    refresh.onclick = check;
-    const start = document.createElement('button');
-    start.className='outline';
-    start.type='button';
-    start.textContent='طلب جديد';
-    start.onclick=()=>{ sessionStorage.removeItem('nofa-request'); window.location.href='/booking/'; };
-    const contact = $('bookingContact').content.firstElementChild.cloneNode(true);
-    const conversation = new URL(contact.href);
-    conversation.searchParams.set('text', 'مرحبًا، أود متابعة طلب الحجز رقم ' + session.id);
-    contact.href = conversation.href;
-    box.append(heading,ref,state,contact,refresh,start);
-
-    check();
-    box.scrollIntoView();
-  }
-  try {
-    const previous = JSON.parse(sessionStorage.getItem('nofa-request') || 'null');
-    if (previous?.id) showReceipt(previous);
-  } catch {}
   sync();
 }
