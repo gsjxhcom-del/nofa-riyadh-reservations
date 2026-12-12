@@ -2,11 +2,11 @@
   <div class="container">
     <div class="sec-head">
       <h2>طلب الحجز</h2>
-      <p>اختر التواريخ وراجع التكلفة، ثم أرسل طلبك إلى إدارة الحجوزات.</p>
-      <p>رقم استقبال الحجوزات <a href="tel:+966535938971"><bdi dir="ltr">0535938971</bdi></a></p>
+      <p>اختر التواريخ وراجع التكلفة، ثم شارك بيانات طلبك عبر واتساب.</p>
+      <p>رقم استقبال الحجوزات <a href="tel:+966535938971"><bdi dir="ltr">0535939871</bdi></a></p>
     </div>
     <div class="book-wrap">
-      <form class="form-card" id="bookForm">
+      <form class="form-card" id="bookForm" method="post">
         <div class="f-group"><label for="mode">نوع الطلب</label><select id="mode" name="mode">
           <option value="stay">إقامة فقط</option>
           <option value="activity">فعالية فقط</option>
@@ -47,14 +47,12 @@
         <div class="f-group"><label for="guestPhone">رقم الجوال الدولي</label><input type="tel" id="guestPhone" placeholder="+9665xxxxxxxx" autocomplete="tel" pattern="\+?[0-9 ]{8,20}" required></div>
         <div class="f-row">
           <div class="f-group"><label for="guestEmail">البريد الإلكتروني (اختياري)</label><input type="email" id="guestEmail" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com" dir="ltr"></div>
-          <div class="f-group"><label for="carPlate">رقم لوحة السيارة (اختياري)</label><input type="text" id="carPlate" maxlength="30" placeholder="مثال أ ب ج 1234"><small>أدخل أحرف وأرقام اللوحة كما تظهر على السيارة.</small></div>
+          
         </div>
         <div class="f-group"><label for="notes">ملاحظات (اختياري)</label><textarea id="notes" rows="2" maxlength="300"></textarea></div>
-        <button type="submit" class="submit-btn">إرسال طلب الحجز</button>
-        <p class="form-note" id="policies">يُحفظ طلبك للمراجعة وتظهر لك حالته بعد الإرسال. راجع <a href="/terms/">شروط الحجز</a> و<a href="/cancellation/">سياسة التعديل والإلغاء</a>.</p>
+        <label><input type="checkbox" required> أوافق على مشاركة بيانات الطلب مع جهة التنسيق عبر واتساب.</label><button type="submit" class="submit-btn">مشاركة البيانات عبر واتساب لإكمال الحجز</button>
+        <p class="form-note" id="policies">لا يحفظ الموقع بياناتك. ستفتح واتساب لمراجعة الرسالة وإرسالها بنفسك. الطلب ليس تأكيدًا للحجز. راجع <a href="/privacy/">سياسة الخصوصية</a>. راجع <a href="/terms/">شروط الحجز</a> و<a href="/cancellation/">سياسة التعديل والإلغاء</a>.</p>
       </form>
-      <div id="bookingReceipt" class="form-card" hidden role="status"></div>
-      <template id="bookingContact"><a class="book-mini" href="https://wa.me/966535938971" rel="noopener noreferrer">متابعة الطلب عبر واتساب الحجوزات</a></template>
       <aside class="quote-box">
         <h4>ملخص التكلفة</h4>
         <div id="quoteBody" aria-live="polite"><p class="quote-empty">أكمل تفاصيل الطلب ليظهر الحساب.</p></div>
