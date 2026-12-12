@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {bookingLink} from '../dist/nofa-whatsapp.mjs';
+const guest={name:'عميل اختبار & test',phone:'+966500000001',email:'',notes:'اختبار + &'};
+const request={checkin:'2027-01-01',checkout:'2027-01-02',adults:2,kids:0};
+const quote={stay:{unit:{name_ar:'فيلا'}},total:1500};
+const u=new URL(bookingLink(request,quote,guest));
+assert.equal(u.origin,'https://wa.me');
+assert.equal(u.pathname,'/966535938971');
+assert.ok(u.searchParams.get('text').includes(guest.name));
+assert.ok(u.searchParams.get('text').includes(guest.notes));
+assert.ok(u.searchParams.get('text').includes('1500 SAR'));
+assert.throws(()=>bookingLink(request,quote,{...guest,phone:'bad'}));
+assert.throws(()=>bookingLink(request,{error:'invalid'},guest));
+console.log('WhatsApp link checks passed');
