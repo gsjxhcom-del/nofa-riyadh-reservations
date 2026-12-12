@@ -12,9 +12,18 @@ routes = {'home':('', ''),'destination':('الوجهة','destination'),'units':(
 for page,(label,path) in routes.items():
     nav = ''.join(f'<li><a href="/{p}/">{escape(l)}</a></li>' for l,p in routes.values() if p and p not in ('terms','cancellation','privacy'))
     body = (root/'pages'/f'{page}.html').read_text(encoding='utf-8')
-    html = layout.replace('{{title}}',escape(label or 'نوفا الرياض — منصة مستقلة')).replace('{{navigation}}',nav).replace('{{content}}',body)
+    html = layout.replace('{{title}}',escape(label or 'نوفا الرياض — منصة مستقلة')).replace('{{navigation}}',nav).replace('{{content}}',body).replace('{{alternate}}','/en/'+(path+'/' if path else ''))
     target = out/path/'index.html'
     target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(html,encoding='utf-8')
 (out/'_headers').write_text('/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n',encoding='utf-8')
 print('Public static build:',out)
+
+english = {'home':'Home','destination':'Destination','units':'Accommodation','activities':'Activities','sports':'Sports','spa':'Spa','events':'Events','safari':'Safari','offers':'Offers','booking':'Booking','terms':'Terms','cancellation':'Cancellation','privacy':'Privacy'}
+enlayout=(root/'pages/en/layout.html').read_text(encoding='utf-8')
+for page,(label,path) in routes.items():
+    nav=''.join(f'<li><a href="/en/{p}/">{english[k]}</a></li>' for k,(l,p) in routes.items() if p and k not in ('terms','cancellation','privacy'))
+    body=(root/'pages/en'/f'{page}.html').read_text(encoding='utf-8')
+    target=out/'en'/path/'index.html'
+    target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_text(enlayout.replace('{{title}}',english[page]+' | Nofa Riyadh enquiries').replace('{{navigation}}',nav).replace('{{content}}',body).replace('{{alternate}}','/'+(path+'/' if path else '')),encoding='utf-8')
