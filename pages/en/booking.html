@@ -1,0 +1,63 @@
+<section id="booking">
+  <div class="container">
+    <div class="sec-head">
+      <h2>Booking enquiry</h2>
+      <p>Choose dates, review the estimate and share your enquiry via WhatsApp.</p>
+      <p>Enquiry phone <a href="tel:+966535938971"><bdi dir="ltr">0535939871</bdi></a></p>
+    </div>
+    <div class="book-wrap">
+      <form class="form-card" id="bookForm" method="post">
+        <div class="f-group"><label for="mode">Enquiry type</label><select id="mode" name="mode">
+          <option value="stay">Stay only</option>
+          <option value="activity">Activity only</option>
+          <option value="combined">Stay and activity</option>
+        <option value="service">Service or offer</option></select></div>
+        <fieldset id="stayFields">
+          <legend>Stay</legend>
+          <div class="f-group"><label for="unitSel">Accommodation</label><select id="unitSel" required></select></div>
+          <div class="f-row">
+            <div class="f-group"><label for="checkin">Check-in</label><input type="date" id="checkin" required></div>
+            <div class="f-group"><label for="checkout">Check-out</label><input type="date" id="checkout" required></div>
+          </div>
+          <div class="f-row">
+            <div class="f-group"><label for="adults">Adults</label><input type="number" id="adults" min="1" max="6" value="2" required></div>
+            <div class="f-group"><label for="kids">Children</label><input type="number" id="kids" min="0" max="5" value="0" required></div>
+          </div>
+        </fieldset>
+        <fieldset id="activityFields" hidden disabled>
+          <legend>Activity</legend>
+          <div class="f-group"><label for="activitySel">Experience</label><select id="activitySel" required></select></div>
+          <div class="f-row">
+            <div class="f-group"><label for="activityDate">Activity date</label><input type="date" id="activityDate" required></div>
+            <div class="f-group"><label for="participants">Participants</label><input type="number" id="participants" min="1" max="50" value="2" required></div>
+          </div>
+          <div class="f-group"><label for="activityTime">Preferred departure time (optional)</label><input type="time" id="activityTime"><small id="timeHint"></small></div>
+          <div id="safariExtras" class="extras" hidden>
+            <p>Optional safari extras — SAR 50 per person per experience</p>
+            <label for="giraffe">Giraffe feeding</label><input type="number" id="giraffe" min="0" max="50" value="0" disabled>
+            <label for="elephant">Elephant feeding</label><input type="number" id="elephant" min="0" max="50" value="0" disabled>
+          </div>
+        </fieldset>
+        <fieldset id="serviceFields" hidden disabled><legend>Requested service</legend>
+<div class="f-group"><label for="serviceSel">Service or offer</label><select id="serviceSel" required></select></div>
+<div class="f-group"><label for="serviceDate">Proposed date</label><input type="date" id="serviceDate" required></div>
+<div class="f-group"><label for="servicePeople">Guests</label><input type="number" id="servicePeople" min="1" max="750" value="2" required></div>
+<p>The coordinator confirms price and availability.</p></fieldset><div class="f-group"><label for="gname">Full name</label><input id="gname" maxlength="80" autocomplete="name" required>
+        </div>
+        <div class="f-group"><label for="guestPhone">International phone number</label><input type="tel" id="guestPhone" placeholder="+9665xxxxxxxx" autocomplete="tel" pattern="\+?[0-9 ]{8,20}" required></div>
+        <div class="f-row">
+          <div class="f-group"><label for="guestEmail">Email (optional)</label><input type="email" id="guestEmail" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com" dir="ltr"></div>
+          
+        </div>
+        <div class="f-group"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" maxlength="300"></textarea></div>
+        <label><input type="checkbox" required> I agree to share my enquiry details with the coordinator through WhatsApp.</label><button type="submit" class="submit-btn">Continue via WhatsApp</button>
+        <p class="form-note" id="policies">The website does not store your form details. Review and send the message in WhatsApp. This is not a confirmed reservation. See <a href="/en/privacy/">Privacy policy</a>. See <a href="/en/terms/">Booking terms</a> و<a href="/en/cancellation/">Cancellation policy</a>.</p>
+      </form>
+      <aside class="quote-box">
+        <h4>Estimated cost</h4>
+        <div id="quoteBody" aria-live="polite"><p class="quote-empty">Complete the details to calculate an estimate.</p></div>
+        <p class="quote-hint">Friday and Saturday use weekend rates. Price and availability require confirmation.</p>
+      </aside>
+    </div>
+  </div>
+</section>
