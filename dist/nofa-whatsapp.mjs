@@ -5,6 +5,7 @@ export function bookingLink(request, quote, guest) {
   if (guest.email) lines.push('Email: '+guest.email);
   if (quote.stay) lines.push('الإقامة / Stay: '+quote.stay.unit.name_ar, 'Check-in: '+request.checkin, 'Check-out: '+request.checkout, 'Adults: '+request.adults, 'Children: '+request.kids);
   if (quote.event) lines.push('Activity: '+quote.event.activity.name, 'Date: '+request.activityDate, 'Time: '+(request.activityTime || 'Flexible'), 'Participants: '+request.participants, ...(request.activity==='wild'?['Giraffe feeding: '+request.giraffe,'Elephant feeding: '+request.elephant]:[]));
+  for(const e of quote.extraEvents||[]) lines.push('Activity: '+e.activity.name+' | Date: '+e.date+' | Participants: '+e.participants+' | '+e.total+' SAR');
   if (quote.service) lines.push('Service: '+quote.service.name, 'Date: '+request.serviceDate, 'Guests: '+request.servicePeople);
   for (const item of quote.serviceLines || []) lines.push('Service: '+item.name+' | Date: '+request.serviceDate+' | Guests: '+item.people+' | Quantity: '+item.qty+' | '+(item.total===null?'Price on request':item.total+' SAR'));
   if (quote.total===null && quote.knownTotal) lines.push('Known subtotal: '+quote.knownTotal+' SAR; remaining price on request');
