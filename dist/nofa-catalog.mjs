@@ -1,6 +1,6 @@
 import { activityPhotos } from './nofa-activity-photos.mjs';
 import { units } from './nofa-units.mjs';
-import { activities } from './nofa-pricing.mjs';
+import { activities, departures } from './nofa-pricing.mjs';
 import { $, money } from './nofa-shared.mjs';
 
 function range(first, last) {
@@ -91,9 +91,10 @@ export function initActivities(grid) {
       </figure>
       <h4>${activity.name}</h4>
       <p>${activity.description}</p>
-      ${activity.first ? `<p><b>الانطلاق يوميًا</b> · ${range(activity.first, activity.last)}<br><b>الإغلاق</b> · <bdi dir="ltr">${activity.closes}</bdi><br><b>الحضور</b> · قبل الموعد بـ${activity.arrivalMinutes} دقيقة.</p>` : ''}
+      ${departures[activity.id] ? `<p><b>الأحد–الخميس:</b> <bdi dir="ltr">${departures[activity.id][0].join(' · ')}</bdi><br><b>الجمعة–السبت:</b> <bdi dir="ltr">${departures[activity.id][1].join(' · ')}</bdi></p>` : ''}
       <p>${activity.note}</p>
       <p class="activity-price">${rates(activity.weekday, activity.weekend, 'للشخص')}</p>
+      ${activity.id==='wild'?'<p class="activity-price">إطعام الزرافات: 50 ر.س · إطعام الفيلة: 50 ر.س (إضافة مع الجولة)</p>':''}
       <a class="book-mini" href="/booking/?activity=${activity.id}">اختر التجربة</a>
     </article>`).join('');
 }
