@@ -24,14 +24,21 @@ export function initBooking() {
   const activityTime = $('activityTime');
   const participants = $('participants');
 
+  const rateLabel = (weekday, weekend, suffix) => {
+    const fmt = n => n == null ? tr('عند الطلب','On request') : money(n);
+    return tr('الأحد–الخميس: ','Sun–Thu: ') + fmt(weekday) + ' | ' + tr('الجمعة والسبت: ','Fri–Sat: ') + fmt(weekend) + suffix;
+  };
+  const unitRate = u => rateLabel(u.pricing.weekday, u.pricing.weekend, tr(' / ليلة',' / night'));
+  const activityRate = a => rateLabel(a.weekday, a.weekend, tr(' / شخص',' / person'));
+  const serviceRate = () => tr('السعر عند الطلب','Price on request');
   unitSel.add(new Option(tr('اختر الوحدة','Select accommodation'), ''));
-  units.forEach(unit => unitSel.add(new Option(unitName(unit), unit.id)));
+  units.forEach(unit => unitSel.add(new Option(unitName(unit) + ' — ' + unitRate(unit), unit.id)));
   activitySel.add(new Option(tr('اختر الفعالية','Select activity'), ''));
-  activities.forEach(activity => activitySel.add(new Option(activityName(activity), activity.id)));
+  activities.forEach(activity => activitySel.add(new Option(activityName(activity) + ' — ' + activityRate(activity), activity.id)));
 
   const serviceSel = $('serviceSel');
   serviceSel.add(new Option(tr('اختر الخدمة أو العرض','Select service'), ''));
-  services.forEach(service => serviceSel.add(new Option(serviceName(service), service.id)));
+  services.forEach(service => serviceSel.add(new Option(serviceName(service) + ' — ' + serviceRate(), service.id)));
   const selection = new URLSearchParams(window.location.search);
   const selectedService = services.find(service => service.id === selection.get('service'));
   if (selectedService) {
@@ -77,14 +84,14 @@ export function initBooking() {
     activityTime.min = activity?.first ?? '';
     activityTime.max = activity?.last ?? '';
     $('timeHint').textContent = activity?.first ? tr('أول انطلاق ','First departure ') + activity.first + tr(' · آخر انطلاق ',' · Last departure ') + activity.last : '';
-    const feeding = request.mode !== 'stay' && request.activity === 'wild';
+    const feeding = (combined || request.mode === 'activity') && request.activity === 'wild';
     $('safariExtras').hidden = !feeding;
     for (const input of [$('giraffe'), $('elephant')]) {
       input.disabled = !feeding;
       input.max = participants.valueAsNumber || 50;
     }
     const quote = getQuote(request, today);
-    renderQuote(quote);
+    renderQuote(quote, request);
     return { request, quote };
   }
 
@@ -99,21 +106,31 @@ export function initBooking() {
     return row;
   }
 
-  function renderQuote(quote) {
+  function renderQuote(quote, request) {
     const { stay, event } = quote;
     const summary = $('quoteBody');
+    const rows = [];
+    const showStay = request.mode === 'stay' || request.mode === 'combined';
+    const showEvent = request.mode === 'activity' || request.mode === 'combined';
+    const selectedStay = units.find(u => u.id === request.unit);
+    const selectedEvent = activities.find(a => a.id === request.activity);
+    const selectedService = services.find(s => s.id === request.service);
+    if (showStay && selectedStay) rows.push(line(unitName(selectedStay), unitRate(selectedStay)));
+    if (showEvent && selectedEvent) rows.push(line(activityName(selectedEvent), activityRate(selectedEvent)));
+    if (showEvent && selectedEvent?.id === 'wild') rows.push(line(tr('إطعام الزرافات أو الفيلة','Giraffe or elephant feeding'), money(50) + tr(' / شخص لكل تجربة',' / person per experience')));
+    if (request.mode === 'service' && selectedService) rows.push(line(serviceName(selectedService), serviceRate()));
     if (quote.error) {
-      summary.textContent = en ? 'Check the selected dates, capacity and required fields.' : quote.error;
+      rows.push(line(tr('أكمل تفاصيل الطلب','Complete request details'), en ? 'Check dates, capacity and required fields.' : quote.error));
+      summary.replaceChildren(...rows);
       return;
     }
-    const rows = [];
     if (quote.service) rows.push(line(serviceName(quote.service), tr('السعر والتوفر عند المراجعة','Price and availability on request')));
     if (stay) {
-      rows.push(line(unitName(stay.unit), stay.total === null ? tr('السعر عند الطلب','Price on request') : money(stay.total)));
+      rows.push(line(tr('تكلفة الإقامة','Stay subtotal'), stay.total === null ? tr('السعر عند الطلب','Price on request') : money(stay.total)));
       rows.push(line(tr('الليالي','Nights'), stay.weekdayNights + tr(' وسط الأسبوع · ',' weekday · ') + stay.weekendNights + tr(' نهاية الأسبوع',' weekend')));
     }
     if (event) {
-      rows.push(line(activityName(event.activity), event.total === null ? tr('السعر عند الطلب','Price on request') : money(event.total - event.extrasTotal)));
+      rows.push(line(tr('تكلفة الفعالية','Activity subtotal'), event.total === null ? tr('السعر عند الطلب','Price on request') : money(event.total - event.extrasTotal)));
       if (event.extrasTotal) rows.push(line(tr('إطعام الحيوانات','Animal feeding'), money(event.extrasTotal)));
     }
     if (quote.total !== null) rows.push(line(tr('الإجمالي التقديري','Estimated total'), money(quote.total), 'quote-total'));
