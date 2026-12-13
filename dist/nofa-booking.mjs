@@ -1,7 +1,7 @@
 import { bookingLink, enquiryReference } from './nofa-whatsapp.mjs';
-import { services, servicePrice, quoteServices } from './nofa-services.mjs';
+import { services, servicePrice, quoteServices, localizedServiceName } from './nofa-services.mjs';
 import { units } from './nofa-units.mjs';
-import { activities, getQuote, nextDate, todayInRiyadh } from './nofa-pricing.mjs';
+import { activities, getQuote, nextDate, todayInRiyadh, getDepartures } from './nofa-pricing.mjs';
 import { $, money, readCart, writeCart, addSelection, bookingPath } from './nofa-shared.mjs';
 
 export function initBooking() {
@@ -12,7 +12,7 @@ export function initBooking() {
   const serviceNames = ['Amani treatments','Moroccan hammam','Jacuzzi and steam room','Hair and nail salon','Fitness','Ladies outdoor pool','Business meetings','Conferences','Private dining','Weddings','Bridal and honeymoon','Padel','Kayaking','Golf','Mini golf','Billiards and table tennis','Tennis and volleyball','Cycling and running','Cinema','Bowling','Indoor adventure playground','Kids club','Family holiday package','Aquarabia package','Six Flags package','Group horse safari'];
   const unitName = u => en ? unitNames[u.id-1] : u.name_ar;
   const activityName = a => en ? activityNames[a.id] : a.name;
-  const serviceName = s => en ? (s.id==='sports-volleyball'?'Volleyball':s.id==='sports-17'?'Tennis':serviceNames[services.indexOf(s)] || s.name) : s.name;
+  const serviceName = s => localizedServiceName(s,en);
 
   const form = $('bookForm');
   const modes = $('mode');
@@ -91,7 +91,7 @@ export function initBooking() {
     const a=activities.find(x=>x.id===id);if(!a||id===activitySel.value||extraActivities.has(id))return;
     const row=document.createElement('div');row.className='f-group';const title=document.createElement('p');title.textContent=activityName(a)+' — '+activityRate(a);row.append(title);
     const label=document.createElement('label');label.textContent=tr('عدد المشاركين','Participants');
-    const count=document.createElement('input');count.type='number';count.min='1';count.max=String(id==='private'?6:50);count.value='1';count.required=true;label.append(count);row.append(label);
+    const count=document.createElement('input');count.type='number';count.min='1';count.max=String(id==='private'?6:id==='horse'?10:50);count.value='1';count.required=true;label.append(count);row.append(label);
     const remove=document.createElement('button');remove.type='button';remove.className='outline';remove.textContent=tr('إزالة','Remove');remove.onclick=()=>{extraActivities.delete(id);row.remove();sync();};row.append(remove);extraRows.append(row);extraActivities.set(id,{count,row});
   }
   pickedActivities.slice(1).forEach(addExtra);
@@ -146,7 +146,7 @@ export function initBooking() {
     const activity = activities.find(item => item.id === request.activity);
     activityTime.min = activity?.first ?? '';
     activityTime.max = activity?.last ?? '';
-    $('timeHint').textContent = activity?.first ? tr('أول انطلاق ','First departure ') + activity.first + tr(' · آخر انطلاق ',' · Last departure ') + activity.last : '';
+    $('timeHint').textContent = getDepartures(request.activity,request.activityDate).join(' · ')+(request.activity==='wild'?tr(' · دون سنتين مجانًا؛ أدخل عدد المشاركين المدفوعين.',' · Under 2 free; enter paying participants.'):'');
     const feeding = (combined || request.mode === 'activity') && request.activity === 'wild';
     $('safariExtras').hidden = !feeding;
     for (const input of [$('giraffe'), $('elephant')]) {
@@ -158,7 +158,7 @@ export function initBooking() {
     if(!quote.error&&request.mode==='service'&&!items.length)quote={error:tr('اختر خدمة واحدة على الأقل','Select at least one service')};
     if(!quote.error&&items.length){
       if(!request.serviceDate||request.serviceDate<today||(quote.stay&&(request.serviceDate<request.checkin||request.serviceDate>request.checkout)))quote={error:tr('اختر تاريخ الخدمات ضمن الفترة المناسبة','Choose a valid service date')};
-      else {const sq=quoteServices(items,Boolean(quote.stay),request.adults+request.kids);if(sq.error)quote=sq;else quote={...quote,serviceLines:sq.lines,knownTotal:quote.knownTotal+sq.knownTotal,total:quote.total===null||sq.total===null?null:quote.total+sq.total};}
+      else {const sq=quoteServices(items,Boolean(quote.stay),request.adults+request.kids,request.serviceDate);if(sq.error)quote=sq;else quote={...quote,serviceLines:sq.lines,knownTotal:quote.knownTotal+sq.knownTotal,total:quote.total===null||sq.total===null?null:quote.total+sq.total};}
     }
     if(!quote.error&&(request.mode==='activity'||combined)){
       const additional=[];
@@ -206,7 +206,7 @@ export function initBooking() {
       summary.replaceChildren(...rows);
       return;
     }
-    for(const item of quote.serviceLines||[])rows.push(line(serviceName(services.find(s=>s.id===item.id)),item.total===null?tr('سعر الزائر عند الطلب','Visitor price on request'):money(item.total)));
+    for(const item of quote.serviceLines||[])rows.push(line(serviceName(services.find(s=>s.id===item.id)),item.range?money(item.range[0])+' – '+money(item.range[1]):item.total===null?tr('يؤكد السعر أو خصم الرصيد','Price or credit redemption pending'):money(item.total)+(item.rateNote?tr(' · العطلات 300 للشخص',' · Holidays 300/person'):'')));
     if (quote.service) rows.push(line(serviceName(quote.service), tr('السعر والتوفر عند المراجعة','Price and availability on request')));
     if (stay) {
       rows.push(line(tr('تكلفة الإقامة','Stay subtotal'), stay.total === null ? tr('السعر عند الطلب','Price on request') : money(stay.total)));
