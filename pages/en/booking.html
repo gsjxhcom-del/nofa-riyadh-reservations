@@ -1,12 +1,12 @@
 <section id="booking">
   <div class="container">
-    <div class="sec-head">
+    <div class="sec-head booking-hero-v18">
       <h2>Booking enquiry</h2>
-      <p>Choose dates, review the estimate and share your enquiry via WhatsApp.</p>
+      <p>Choose your stay or experience, see the estimated cost and review your enquiry.</p>
       <p>Preview: WhatsApp sending is disabled pending operator authorization.</p>
     </div>
-    <div class="book-wrap">
-      <form class="form-card" id="bookForm" method="post">
+    <div class="booking-steps-v18"><span>01 · Choose your experience</span><span>02 · Dates and guests</span><span>03 · Review your enquiry</span></div><div class="book-wrap booking-v18">
+      <form class="form-card" id="bookForm" method="post" autocomplete="off">
         <div class="f-group"><label for="mode">Enquiry type</label><select id="mode" name="mode">
           <option value="stay">Stay only</option>
           <option value="activity">Activity only</option>
@@ -42,22 +42,22 @@
 <div class="f-group"><label for="serviceSel">Service or offer</label><select id="serviceSel" required></select></div>
 <div class="f-group"><label for="serviceDate">Proposed date</label><input type="date" id="serviceDate" required></div>
 <div class="f-group"><label for="servicePeople">Guests</label><input type="number" id="servicePeople" min="1" max="750" value="2" required></div>
-<p>The coordinator confirms price and availability.</p></fieldset><div class="f-group"><label for="gname">Full name</label><input id="gname" maxlength="80" autocomplete="name" required>
+<p>The coordinator confirms price and availability.</p></fieldset><h3 class="guest-heading-v18">Guest details</h3><div class="f-group"><label for="gname">Full name</label><input id="gname" maxlength="80" autocomplete="off" required>
         </div>
-        <div class="f-group"><label for="guestPhone">International phone number</label><input type="tel" id="guestPhone" placeholder="+9665xxxxxxxx" autocomplete="tel" pattern="\+?[0-9 ]{8,20}" required></div>
+        <div class="f-group"><label for="guestPhone">International phone number</label><input type="tel" id="guestPhone" placeholder="+9665xxxxxxxx" autocomplete="off" pattern="\+?[0-9 ]{8,20}" required></div>
         <div class="f-row">
-          <div class="f-group"><label for="guestEmail">Email (optional)</label><input type="email" id="guestEmail" maxlength="254" autocomplete="email" inputmode="email" placeholder="name@example.com" dir="ltr"></div>
+          <div class="f-group"><label for="guestEmail">Email (optional)</label><input type="email" id="guestEmail" maxlength="254" autocomplete="off" inputmode="email" placeholder="name@example.com" dir="ltr"></div>
           
         </div>
-        <div class="f-group"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" maxlength="300"></textarea></div>
-        <label><input type="checkbox" required> I agree to share my enquiry details with the coordinator through WhatsApp.</label><button type="submit" class="submit-btn">Preview inquiry</button>
+        <div class="f-group"><label for="carPlate">Car plate (optional)</label><input id="carPlate" maxlength="30" autocomplete="off"></div><div class="f-group"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" maxlength="300"></textarea></div>
+        <label><input type="checkbox" required> I consent to sharing my enquiry details with the authorized operator through WhatsApp when enabled.</label><button type="submit" class="submit-btn">Preview inquiry</button>
         <p class="form-note" id="policies">The website does not store your form details. Use fictional details in this preview. No message is sent. This is not a confirmed reservation. See <a href="/en/privacy/">Privacy policy</a>. See <a href="/en/terms/">Booking terms</a> و<a href="/en/cancellation/">Cancellation policy</a>.</p>
       </form>
       <aside class="quote-box">
-        <h4>Estimated cost</h4>
+        <div class="quote-status-v18">Unconfirmed enquiry</div><h4>Estimated cost</h4>
         <div id="quoteBody" aria-live="polite"><p class="quote-empty">Complete the details to calculate an estimate.</p></div>
         <p class="quote-hint">Friday and Saturday use weekend rates. Price and availability require confirmation.</p>
-      </aside>
+      <div id="enquiryPreview" hidden aria-live="polite"></div></aside>
     </div>
   </div>
 </section>

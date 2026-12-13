@@ -191,6 +191,7 @@ export function initBooking() {
   function renderQuote(quote, request) {
     const { stay, event } = quote;
     const summary = $('quoteBody');
+    const previewBox=$('enquiryPreview'); if(previewBox){previewBox.hidden=true;previewBox.replaceChildren();}
     const rows = [];
     const showStay = request.mode === 'stay' || request.mode === 'combined';
     const showEvent = request.mode === 'activity' || request.mode === 'combined';
@@ -237,8 +238,8 @@ export function initBooking() {
     const {request, quote} = sync();
     if (quote.error || !form.reportValidity()) return;
     try {
-      const guest={name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),notes:$('notes').value.trim()};
-      const preview=document.createElement('pre'); preview.style.whiteSpace='pre-wrap'; preview.style.overflowWrap='anywhere'; preview.textContent=enquiryText(request,quote,guest,reference); $('quoteBody').replaceChildren(preview);
+      const guest={name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),notes:$('notes').value.trim(),car:$('carPlate').value.trim()};
+      const preview=document.createElement('pre'); preview.textContent=enquiryText(request,quote,guest,reference); const panel=$('enquiryPreview'); const heading=document.createElement('h4');heading.textContent=tr('معاينة الرسالة — لم تُرسل','Message preview — not sent'); const close=document.createElement('button');close.type='button';close.className='outline';close.textContent=tr('إغلاق المعاينة ومسح بيانات الضيف','Close preview and clear guest details');close.onclick=()=>{for(const id of ['gname','guestPhone','guestEmail','carPlate','notes'])$(id).value='';form.querySelector('input[type=checkbox]').checked=false;panel.replaceChildren();panel.hidden=true;};panel.replaceChildren(heading,preview,close);panel.hidden=false;panel.scrollIntoView({block:'nearest'});
     } catch (error) { $('quoteBody').textContent = error.message; }
   });
   sync();

@@ -6,6 +6,7 @@ export function enquiryText(request,quote,guest,reference){
  if(quote.error||!guest.name.trim()||!/^\+?[0-9 ]{8,20}$/.test(guest.phone))throw new Error('يرجى التحقق من بيانات الطلب');
  const amount=v=>v===null?'عند الطلب':Number(v).toLocaleString('en-US')+' ر.س';
  const lines=['منتجع نوفا راديسون كوليكشن — طلب استفسار عبر منصة مستقلة','الرقم المرجعي: '+reference,'الحالة: طلب غير مؤكد','','بيانات مقدم الطلب','الاسم: '+guest.name,'الجوال: '+guest.phone];
+ if(guest.car){if(!/^[\p{L}\p{N} -]{1,30}$/u.test(guest.car))throw new Error('Invalid car plate');lines.push('لوحة السيارة: '+guest.car);}
  if(guest.email)lines.push('البريد: '+guest.email);
  if(quote.stay)lines.push('','الإقامة: '+quote.stay.unit.name_ar,'الوصول: '+request.checkin+' | المغادرة: '+request.checkout,'الليالي: '+quote.stay.nights+' | بالغون: '+request.adults+' | أطفال: '+request.kids,'تكلفة الإقامة: '+amount(quote.stay.total));
  if(quote.event)lines.push('','الفعالية: '+quote.event.activity.name,'التاريخ: '+request.activityDate+' | الوقت: '+(request.activityTime||'مرن')+' | المشاركون: '+request.participants,'التكلفة: '+amount(quote.event.total),...(request.activity==='wild'?['إطعام الزرافات: '+request.giraffe+' | إطعام الفيلة: '+request.elephant+' | الإضافات: '+amount(quote.event.extrasTotal)]:[]));
@@ -18,7 +19,4 @@ export function enquiryText(request,quote,guest,reference){
 }
 export function bookingLink(request,quote,guest,reference=enquiryReference()){
  throw new Error('WhatsApp sending is disabled pending authorization');
- const url=new URL('https://wa.me/'+bookingPhone);
- url.searchParams.set('text',enquiryText(request,quote,guest,reference));
- return url.href;
 }
