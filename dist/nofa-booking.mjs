@@ -1,5 +1,5 @@
 import { bookingLink } from './nofa-whatsapp.mjs';
-import { services } from './nofa-services.mjs';
+import { services, servicePrice, quoteServices } from './nofa-services.mjs';
 import { units } from './nofa-units.mjs';
 import { activities, getQuote, nextDate, todayInRiyadh } from './nofa-pricing.mjs';
 import { $, money } from './nofa-shared.mjs';
@@ -12,7 +12,7 @@ export function initBooking() {
   const serviceNames = ['Amani treatments','Moroccan hammam','Jacuzzi and steam room','Hair and nail salon','Fitness','Ladies outdoor pool','Business meetings','Conferences','Private dining','Weddings','Bridal and honeymoon','Padel','Kayaking','Golf','Mini golf','Billiards and table tennis','Tennis and volleyball','Cycling and running','Cinema','Bowling','Indoor adventure playground','Kids club','Family holiday package','Aquarabia package','Six Flags package','Group horse safari'];
   const unitName = u => en ? unitNames[u.id-1] : u.name_ar;
   const activityName = a => en ? activityNames[a.id] : a.name;
-  const serviceName = s => en ? serviceNames[services.indexOf(s)] : s.name;
+  const serviceName = s => en ? (s.id==='sports-volleyball'?'Volleyball':s.id==='sports-17'?'Tennis':serviceNames[services.indexOf(s)] || s.name) : s.name;
 
   const form = $('bookForm');
   const modes = $('mode');
@@ -29,8 +29,40 @@ export function initBooking() {
     return tr('الأحد–الخميس: ','Sun–Thu: ') + fmt(weekday) + ' | ' + tr('الجمعة والسبت: ','Fri–Sat: ') + fmt(weekend) + suffix;
   };
   const unitRate = u => rateLabel(u.pricing.weekday, u.pricing.weekend, tr(' / ليلة',' / night'));
-  const activityRate = a => rateLabel(a.weekday, a.weekend, tr(' / شخص',' / person'));
-  const serviceRate = () => tr('السعر عند الطلب','Price on request');
+  const activityRate = a => a.id==='private' ? money(950)+tr(' / مركبة حتى 6 أشخاص',' / vehicle up to 6') : rateLabel(a.weekday, a.weekend, tr(' / شخص',' / person'));
+  const serviceRate = s => servicePrice(s);
+  const selectedItems = new Map();
+  const box = document.createElement('fieldset');
+  const legend = document.createElement('legend');
+  legend.textContent = tr('الخدمات الإضافية (اختيار متعدد)','Additional services (multiple selection)');
+  box.append(legend);
+  const hint = document.createElement('p');
+  hint.textContent = tr('اختر الخدمات والعدد والكمية حسب وحدة التسعير. الخدمات المجانية للنزلاء تخضع لتأكيد الإقامة.','Choose services, participants and quantity. Guest-only benefits require confirmed accommodation.');
+  box.append(hint);
+  const picker = document.createElement('select');
+  picker.setAttribute('aria-label',tr('اختر خدمة','Choose service'));
+  picker.add(new Option(tr('اختر خدمة إضافية','Choose additional service'),''));
+  services.forEach(s=>picker.add(new Option(serviceName(s)+' — '+serviceRate(s),s.id)));
+  box.append(picker);
+  const add = document.createElement('button');add.type='button';add.className='outline';add.textContent=tr('إضافة الخدمة','Add service');box.append(add);
+  const date = document.createElement('input');date.type='date';date.setAttribute('aria-label',tr('تاريخ الخدمات','Service date'));
+  const dateLabel=document.createElement('label');dateLabel.textContent=tr('تاريخ الخدمات','Service date');dateLabel.append(date);box.append(dateLabel);
+  const itemsBox=document.createElement('div');box.append(itemsBox);
+  $('serviceFields').after(box);
+  function addItem(id){
+    if(!id||selectedItems.has(id))return;
+    const service=services.find(s=>s.id===id);if(!service)return;
+    const row=document.createElement('div');row.className='f-group';
+    const title=document.createElement('p');title.textContent=serviceName(service)+' — '+serviceRate(service);row.append(title);
+    const input=(label,max)=>{const l=document.createElement('label');l.textContent=label;const x=document.createElement('input');x.type='number';x.min='1';x.max=String(max);x.value='1';x.required=true;l.append(x);row.append(l);return x;};
+    const people=input(tr('عدد المستفيدين','Participants'),service.max||750);
+    const qty=input(tr('الكمية (جلسات / ساعات / ليالٍ / باقات حسب الخدمة)','Quantity (sessions / hours / nights / packages)'),30);
+    if(service.basis==='guest'||service.waive){qty.parentElement.hidden=true;qty.disabled=true;}
+    const remove=document.createElement('button');remove.type='button';remove.className='outline';remove.textContent=tr('إزالة','Remove');
+    remove.addEventListener('click',()=>{selectedItems.delete(id);row.remove();sync();});
+    row.append(remove);itemsBox.append(row);selectedItems.set(id,{people,qty});
+  }
+  add.addEventListener('click',()=>{addItem(picker.value);picker.value='';sync();});
   unitSel.add(new Option(tr('اختر الوحدة','Select accommodation'), ''));
   units.forEach(unit => unitSel.add(new Option(unitName(unit) + ' — ' + unitRate(unit), unit.id)));
   activitySel.add(new Option(tr('اختر الفعالية','Select activity'), ''));
@@ -38,12 +70,13 @@ export function initBooking() {
 
   const serviceSel = $('serviceSel');
   serviceSel.add(new Option(tr('اختر الخدمة أو العرض','Select service'), ''));
-  services.forEach(service => serviceSel.add(new Option(serviceName(service) + ' — ' + serviceRate(), service.id)));
+  services.forEach(service => serviceSel.add(new Option(serviceName(service) + ' — ' + serviceRate(service), service.id)));
   const selection = new URLSearchParams(window.location.search);
   const selectedService = services.find(service => service.id === selection.get('service'));
   if (selectedService) {
     modes.value = 'service';
     serviceSel.value = selectedService.id;
+    addItem(selectedService.id);
   }
   const selectedUnit = units.find(unit => String(unit.id) === selection.get('unit'));
   const selectedActivity = activities.find(activity => activity.id === selection.get('activity'));
@@ -60,7 +93,7 @@ export function initBooking() {
 
   function requestValues() {
     return {
-      service: serviceSel.value, serviceDate: $('serviceDate').value, servicePeople: $('servicePeople').valueAsNumber,
+      service: serviceSel.value, serviceDate: date.value, servicePeople: $('servicePeople').valueAsNumber,
       mode: modes.value, unit: Number(unitSel.value), checkin: checkin.value, checkout: checkout.value,
       adults: $('adults').valueAsNumber, kids: $('kids').valueAsNumber, activity: activitySel.value,
       activityDate: activityDate.value, activityTime: activityTime.value, participants: participants.valueAsNumber,
@@ -74,7 +107,8 @@ export function initBooking() {
     const combined = request.mode === 'combined';
     fieldset('stayFields', request.mode === 'stay' || combined);
     fieldset('activityFields', request.mode === 'activity' || combined);
-    fieldset('serviceFields', request.mode === 'service');
+    fieldset('serviceFields', false);
+    date.required=selectedItems.size>0;date.disabled=!selectedItems.size;date.min=today;date.max=combined||request.mode==='stay'?checkout.value:'';
     $('serviceDate').min = today;
     checkin.min = today;
     checkout.min = nextDate(checkin.value || today);
@@ -90,7 +124,13 @@ export function initBooking() {
       input.disabled = !feeding;
       input.max = participants.valueAsNumber || 50;
     }
-    const quote = getQuote(request, today);
+    const items=Array.from(selectedItems,([id,x])=>({id,people:x.people.valueAsNumber,qty:x.qty.valueAsNumber}));
+    let quote=request.mode==='service'?{stay:null,event:null,total:0,knownTotal:0}:getQuote(request,today);
+    if(!quote.error&&request.mode==='service'&&!items.length)quote={error:tr('اختر خدمة واحدة على الأقل','Select at least one service')};
+    if(!quote.error&&items.length){
+      if(!request.serviceDate||request.serviceDate<today||(quote.stay&&(request.serviceDate<request.checkin||request.serviceDate>request.checkout)))quote={error:tr('اختر تاريخ الخدمات ضمن الفترة المناسبة','Choose a valid service date')};
+      else {const sq=quoteServices(items,Boolean(quote.stay),request.adults+request.kids);if(sq.error)quote=sq;else quote={...quote,serviceLines:sq.lines,knownTotal:quote.knownTotal+sq.knownTotal,total:quote.total===null||sq.total===null?null:quote.total+sq.total};}
+    }
     renderQuote(quote, request);
     return { request, quote };
   }
@@ -118,12 +158,13 @@ export function initBooking() {
     if (showStay && selectedStay) rows.push(line(unitName(selectedStay), unitRate(selectedStay)));
     if (showEvent && selectedEvent) rows.push(line(activityName(selectedEvent), activityRate(selectedEvent)));
     if (showEvent && selectedEvent?.id === 'wild') rows.push(line(tr('إطعام الزرافات أو الفيلة','Giraffe or elephant feeding'), money(50) + tr(' / شخص لكل تجربة',' / person per experience')));
-    if (request.mode === 'service' && selectedService) rows.push(line(serviceName(selectedService), serviceRate()));
+    for(const [id] of selectedItems){const service=services.find(s=>s.id===id);rows.push(line(serviceName(service),serviceRate(service)));}
     if (quote.error) {
       rows.push(line(tr('أكمل تفاصيل الطلب','Complete request details'), en ? 'Check dates, capacity and required fields.' : quote.error));
       summary.replaceChildren(...rows);
       return;
     }
+    for(const item of quote.serviceLines||[])rows.push(line(serviceName(services.find(s=>s.id===item.id)),item.total===null?tr('سعر الزائر عند الطلب','Visitor price on request'):money(item.total)));
     if (quote.service) rows.push(line(serviceName(quote.service), tr('السعر والتوفر عند المراجعة','Price and availability on request')));
     if (stay) {
       rows.push(line(tr('تكلفة الإقامة','Stay subtotal'), stay.total === null ? tr('السعر عند الطلب','Price on request') : money(stay.total)));
