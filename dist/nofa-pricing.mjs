@@ -10,9 +10,9 @@ export const activities = [
     note: 'لجميع الأعمار. إطعام الزرافات وإطعام الفيلة إضافتان اختياريتان، بسعر 50 ر.س للشخص لكل تجربة.',
   },
   {
-    id: 'private', category: 'safari', name: 'سفاري بمركبة خاصة', weekday: null, weekend: null,
+    id: 'private', category: 'safari', name: 'سفاري بمركبة خاصة', weekday: 950, weekend: 950,
     description: 'خيار مركبة خاصة لجولة الحياة البرية بحسب التوفر.',
-    note: 'يُؤكَّد السعر ووقت الانطلاق ونوع المركبة عند الطلب.',
+    note: '950 ر.س للمركبة حتى 6 أشخاص؛ الموعد حسب التوفر.',
   },
   {
     id: 'horse', category: 'safari', name: 'سفاري الخيل', weekday: 200, weekend: 250,
@@ -92,7 +92,7 @@ export function getQuote(request, today = todayInRiyadh()) {
     const date = dateNumber(request.activityDate);
     if (!activity || !Number.isFinite(date) || date < todayStamp) return error('اختر فعالية وتاريخًا من اليوم فصاعدًا.');
     if (stay && (date < stay.start || date > stay.end)) return error('اختر تاريخ فعالية بين الوصول والمغادرة.');
-    const cap = stay ? request.adults + request.kids : 50;
+    const cap = Math.min(activity.id === 'private' ? 6 : 50, stay ? request.adults + request.kids : 50);
     if (!isCount(request.participants, 1, cap)) return error('عدد المشاركين يجب أن يكون بين 1 و' + cap + '.');
     const time = request.activityTime;
     if (time && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || (activity.first && (time < activity.first || time > activity.last)))) {
@@ -102,7 +102,7 @@ export function getQuote(request, today = todayInRiyadh()) {
     if (extras.some(count => !isCount(count, 0, request.participants))) return error('عدد المشاركين في الإضافة يجب ألا يتجاوز عدد المشاركين في الجولة.');
     const rate = isWeekend(date) ? activity.weekend : activity.weekday;
     const extrasTotal = (extras[0] + extras[1]) * feedingRate;
-    const total = rate === null ? null : rate * request.participants + extrasTotal;
+    const total = rate === null ? null : rate * (activity.id === 'private' ? 1 : request.participants) + extrasTotal;
     event = { activity, rate, total, extrasTotal, extras };
   }
 
