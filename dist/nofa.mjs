@@ -1,3 +1,4 @@
+import { services, servicePrice } from './nofa-services.mjs';
 import { $ } from './nofa-shared.mjs';
 import { todayInRiyadh } from './nofa-pricing.mjs';
 import { initBooking } from './nofa-booking.mjs';
@@ -62,3 +63,5 @@ document.addEventListener('click', event => {
 });
 $('closeServiceImage').addEventListener('click', () => serviceImageDialog.close());
 serviceImageDialog.addEventListener('close', () => serviceImageTrigger?.focus({preventScroll:true}));
+
+for(const link of document.querySelectorAll('a[href*="service="]')){const id=new URL(link.href,location.href).searchParams.get('service');const service=services.find(s=>s.id===id);if(!service||!link.closest('article'))continue;const price=document.createElement('p');price.className='activity-price';price.textContent=servicePrice(service)+(id==='sports-17'?' · الكرة الطائرة مجانية':'');link.before(price);if(id==='sports-17'){const extra=link.cloneNode(true);extra.href='/booking/?service=sports-volleyball';extra.textContent='اختر الكرة الطائرة';link.after(extra);}}
