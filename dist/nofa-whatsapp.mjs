@@ -10,7 +10,7 @@ export function enquiryText(request,quote,guest,reference){
  if(quote.stay)lines.push('','الإقامة: '+quote.stay.unit.name_ar,'الوصول: '+request.checkin+' | المغادرة: '+request.checkout,'الليالي: '+quote.stay.nights+' | بالغون: '+request.adults+' | أطفال: '+request.kids,'تكلفة الإقامة: '+amount(quote.stay.total));
  if(quote.event)lines.push('','الفعالية: '+quote.event.activity.name,'التاريخ: '+request.activityDate+' | الوقت: '+(request.activityTime||'مرن')+' | المشاركون: '+request.participants,'التكلفة: '+amount(quote.event.total),...(request.activity==='wild'?['إطعام الزرافات: '+request.giraffe+' | إطعام الفيلة: '+request.elephant+' | الإضافات: '+amount(quote.event.extrasTotal)]:[]));
  for(const e of quote.extraEvents||[])lines.push('','فعالية إضافية: '+e.activity.name+' | التاريخ: '+e.date+' | المشاركون: '+e.participants+' | '+amount(e.total));
- for(const item of quote.serviceLines||[])lines.push('','خدمة: '+item.name+' | التاريخ: '+request.serviceDate+' | المستفيدون: '+item.people+' | الكمية: '+item.qty+' | '+amount(item.total));
+ for(const item of quote.serviceLines||[])lines.push('','خدمة: '+item.name+' | التاريخ: '+request.serviceDate+' | المستفيدون: '+item.people+' | الكمية: '+item.qty+' | '+(item.range?amount(item.range[0])+' – '+amount(item.range[1]):amount(item.total))+(item.rateNote?' | '+item.rateNote:''));
  if(quote.service)lines.push('خدمة: '+quote.service.name+' | التاريخ: '+request.serviceDate+' | الأشخاص: '+request.servicePeople);
  if(guest.notes)lines.push('','ملاحظات: '+guest.notes);
  lines.push('',quote.total===null?'المجموع المعروف: '+amount(quote.knownTotal)+' — الإجمالي النهائي عند التأكيد':'الإجمالي التقديري: '+amount(quote.total),'','هذا الطلب ليس تأكيد حجز أو إيصال دفع. السعر والتوفر يخضعان للتأكيد من جهة التنسيق.');
