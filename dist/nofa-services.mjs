@@ -192,13 +192,24 @@ export const services = [
     "price": 0,
     "unit": "شخص",
     "basis": "person"
-  }
+  },
+  {"id":"activities-day-pass","name":"تذكرة الدخول اليومية","basis":"range","price":500,"maxPrice":580,"unit":"شخص"},
+  {"id":"activities-game-room","name":"غرفة الألعاب","basis":"quote","price":null,"unit":"التسعيرة الداخلية"},
+  {"id":"sports-pedal-boats","name":"قوارب البدال","basis":"quote","price":null,"unit":"التسعيرة الداخلية"},
+  {"id":"events-tea-room","name":"حفلة الشاي (African Tea Room)","basis":"quote","price":null,"unit":"قائمة الأفراد أو عرض المجموعة"}
 ];
-const enUnits=["60-minute session","session","person","basic package","included with stay","person","room / half day","hall / day","room up to 12 guests","basic package","package","person / hour","person / session","person / 18 holes","person / round","included with stay","person / hour (tennis)","included with stay","person / film","person / hour","included with stay","included with stay","night","night for two","night for two","person / hour","person"];
-const enNames=["Amani treatments","Moroccan hammam","Jacuzzi and steam room","Hair and nail salon","Fitness","Ladies outdoor pool","Business meetings","Conferences","Private dining","Weddings","Bridal and honeymoon","Padel","Kayaking","Golf","Mini golf","Billiards and table tennis","Tennis","Cycling and running","Cinema","Bowling","Indoor adventure playground","Kids club","Family holiday package","Aquarabia package","Six Flags package","Group horse safari","Volleyball"];
+const enUnits=["60-minute session","session","person","basic package","included with stay","person","room / half day","hall / day","room up to 12 guests","basic package","package","person / hour","person / session","person / 18 holes","person / round","included with stay","person / hour (tennis)","included with stay","person / film","person / hour","included with stay","included with stay","night","night for two","night for two","person / hour","person","person","internal rate","internal rate","individual menu or group quote"];
+const enNames=["Amani treatments","Moroccan hammam","Jacuzzi and steam room","Hair and nail salon","Fitness","Ladies outdoor pool","Business meetings","Conferences","Private dining","Weddings","Bridal and honeymoon","Padel","Kayaking","Golf","Mini golf","Billiards and table tennis","Tennis","Cycling and running","Cinema","Bowling","Indoor adventure playground","Kids club","Family holiday package","Aquarabia package","Six Flags package","Group horse safari","Volleyball","Day Pass","Games room","Pedal boats","African Tea Room"];
 export function localizedServiceName(s,en=false){return en?enNames[services.indexOf(s)]||s.name:s.name;}
-export function servicePrice(s,en=false){if(en)return s.basis==='guest'?'Included for staying guests — visitor price on request':s.price.toLocaleString('en-US')+' SAR / '+enUnits[services.indexOf(s)]+(s.waive?' · included for treatment recipients':'');return s.basis==='guest'?'مجاني للنزلاء — سعر الزائر عند الطلب':s.price.toLocaleString('en-US')+' ر.س / '+s.unit+(s.waive?' · مجاني للمستفيد من العلاج':'');}
-export function quoteServices(items, hasStay, guests) {
+const creditIds=['sports-12','sports-13','sports-15','activities-19','activities-20','activities-game-room','sports-pedal-boats'];
+export function golfRate(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return null;const day=new Date(date+'T00:00:00Z').getUTCDay();return Number.isNaN(day)?null:day===5?350:day===6?300:150;}
+export function servicePrice(s,en=false){
+ if(s.id==='sports-14')return en?'150 SAR Sun–Thu · 350 Fri · 300 Sat & holidays (cart included)':'150 ر.س الأحد–الخميس · 350 الجمعة · 300 السبت والعطلات (تشمل عربة الجولف)';
+ if(s.basis==='range')return en?'500–580 SAR/person · includes SAR 500 resort credit':'500–580 ر.س للشخص · تشمل رصيد 500 ر.س داخل المنتجع';
+ if(s.basis==='quote')return s.id==='events-tea-room'?(en?'Individual menu or group quote':'حسب قائمة الأفراد أو عرض المجموعة'):(en?'Day Pass credit or internal rate':'من رصيد الدخول اليومي أو التسعيرة الداخلية');
+ if(creditIds.includes(s.id))return s.price.toLocaleString('en-US')+(en?' SAR / '+enUnits[services.indexOf(s)]+' · or Day Pass credit, subject to confirmation':' ر.س / '+s.unit+' · أو من رصيد الدخول اليومي حسب التأكيد');
+if(en)return s.basis==='guest'?'Included for staying guests — visitor price on request':s.price.toLocaleString('en-US')+' SAR / '+enUnits[services.indexOf(s)]+(s.waive?' · included for treatment recipients':'');return s.basis==='guest'?'مجاني للنزلاء — سعر الزائر عند الطلب':s.price.toLocaleString('en-US')+' ر.س / '+s.unit+(s.waive?' · مجاني للمستفيد من العلاج':'');}
+export function quoteServices(items, hasStay, guests, date) {
  const lines=[];const ids=new Set();
  const treated=items.filter(x=>['spa-1','spa-2'].includes(x.id)).reduce((n,x)=>n+x.people,0);
  for(const x of items){
@@ -208,8 +219,14 @@ export function quoteServices(items, hasStay, guests) {
  if(hasStay&&x.people>guests)return {error:'عدد المستفيدين يتجاوز ضيوف الإقامة'};
  if(hasStay&&s.basis==='night')return {error:'اختر باقة الإقامة بدلاً من الفيلا لتجنب احتساب الإقامة مرتين'};
  let total=s.basis==='guest'?(hasStay?0:null):s.price*x.qty*(['fixed','night'].includes(s.basis)?1:x.people);
+ const range=s.basis==='range'?[s.price*x.people*x.qty,s.maxPrice*x.people*x.qty]:null;
+ if(s.basis==='quote'||range)total=null;
+ if(s.id==='sports-14'){const r=golfRate(date);total=r===null?null:r*x.people*x.qty;}
+ // Day Pass credit redemption is not guaranteed; do not double-count eligible activities as cash charges.
+ if(creditIds.includes(s.id)&&ids.has('activities-day-pass'))total=null;
+ if(creditIds.includes(s.id)&&items.some(y=>y.id==='activities-day-pass'))total=null;
  if(s.waive)total=s.price*Math.max(0,x.people-treated)*x.qty;
- lines.push({...x,name:s.name,total,unit:s.unit});
+ lines.push({...x,name:s.name,total,range,rateNote:s.id==='sports-14'?'سعر اليوم العادي؛ العطلات 300 ر.س، يؤكد التاريخ قبل الحجز':null,unit:s.unit});
  }
  const knownTotal=lines.reduce((n,x)=>n+(x.total??0),0);
  return {lines,knownTotal,total:lines.some(x=>x.total===null)?null:knownTotal};
