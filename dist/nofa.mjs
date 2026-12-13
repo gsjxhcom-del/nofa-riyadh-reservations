@@ -28,6 +28,7 @@ function redirectLegacySection() {
 redirectLegacySection();
 window.addEventListener('hashchange', redirectLegacySection);
 
+updatePhone();
 const unitsGrid = $('unitsGrid');
 const activityGrid = $('activityGrid');
 const emptyOffers = $('noSeasonalOffers');
@@ -79,12 +80,11 @@ function rateOf(kind,id){
  return (a.weekday===a.weekend?money(a.weekday):money(a.weekday)+tr(' وسط الأسبوع · ',' Sun–Thu · ')+money(a.weekend)+tr(' الجمعة والسبت',' Fri–Sat'))+suffix;
 }
 function updatePhone(){
- const replace=s=>s.replace(/(?:\+?966535938971|0535939871|966535939871|0535939871)/g,m=>m.startsWith('+')?'+966553462341':m.startsWith('966')?'966553462341':'0553462341');
+ const replace=s=>s.replace(/(?:\+?966535938971|0535938971|\+?966535939871|0535939871)/g,m=>m.startsWith('+')?'+966553462341':m.startsWith('966')?'966553462341':'0553462341');
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let n;while(n=walker.nextNode()){if(!['SCRIPT','STYLE','TEXTAREA'].includes(n.parentElement?.tagName))n.nodeValue=replace(n.nodeValue);}
- for(const a of document.querySelectorAll('a[href]')){const href=a.getAttribute('href');if(/535938971|535939871|0535939871/.test(href))a.setAttribute('href',replace(href));}
+ for(const a of document.querySelectorAll('a[href]')){const href=a.getAttribute('href');if(/535938971|535939871|0535939871|0535938971/.test(href))a.setAttribute('href',replace(href));}
 }
-updatePhone();
 if(!$('bookForm')){
  const panel=document.createElement('aside');panel.className='nofa-browse-cart';panel.setAttribute('aria-label',tr('سلة الحجز','Booking basket'));
  const title=document.createElement('strong');title.textContent=tr('سلة الحجز','Booking basket');
