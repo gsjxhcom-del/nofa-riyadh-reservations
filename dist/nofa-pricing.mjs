@@ -4,10 +4,10 @@ import { services } from './nofa-services.mjs';
 export const feedingRate = 50;
 export const activities = [
   {
-    id: 'wild', category: 'safari', name: 'سفاري الحياة البرية', weekday: 150, weekend: 165,
+    id: 'wild', category: 'safari', name: 'سفاري العربة المكشوفة', weekday: 150, weekend: 165,
     first: '08:00', last: '14:00', closes: '16:30', arrivalMinutes: 30,
-    description: 'جولة لمدة ساعتين بمركبة مكشوفة. تعرض نوفا أيضًا مركبات يونيموغ المزوّدة بأقفاص. تشمل الجولة المنشورة زيارة مركز الحيوانات الصغيرة لمشاهدة الطيور والقرود والزواحف، مع شاي وقهوة وماء قبل الانطلاق.',
-    note: 'لجميع الأعمار. إطعام الزرافات وإطعام الفيلة إضافتان اختياريتان، بسعر 50 ر.س للشخص لكل تجربة.',
+    description: 'جولة لمدة 45 دقيقة بمركبة مكشوفة، تشمل زيارة مركز الحيوانات الصغيرة وضيافة ترحيبية من الماء والشاي والقهوة.',
+    note: 'لجميع الأعمار؛ مجانًا للأطفال دون سنتين. إطعام الزرافات والفيلة إضافتان مع العربة المكشوفة، 50 ر.س للشخص لكل تجربة.',
   },
   {
     id: 'private', category: 'safari', name: 'سفاري بمركبة خاصة', weekday: 950, weekend: 950,
@@ -18,22 +18,32 @@ export const activities = [
     id: 'horse', category: 'safari', name: 'سفاري الخيل', weekday: 200, weekend: 250,
     first: '07:00', last: '16:00', closes: '17:00', arrivalMinutes: 30,
     description: 'جولة على ظهور الخيل العربية مع مرشدين عبر مسارات رملية وسهول مفتوحة، مع فرصة لمشاهدة الحياة البرية.',
-    note: 'المشاركة من عمر 7 سنوات.',
+    note: 'العمر 15 سنة فأكثر، الوزن حتى 100 كجم، المدة ساعة واحدة، بحد أقصى 10 أشخاص للرحلة.',
   },
   {
     id: 'camel', category: 'safari', name: 'سفاري الجمال', weekday: 200, weekend: 250,
     first: '07:00', last: '16:00', closes: '17:00', arrivalMinutes: 30,
     description: 'جولة على ظهور الجمال برفقة مرشدين عبر الكثبان والمسارات الصحراوية، مع فرصة لمشاهدة الغزلان والزرافات.',
-    note: 'المشاركة من عمر 7 سنوات.',
+    note: 'جولة تقليدية ضمن مجموعات صغيرة.',
   },
   {
     id: 'park', category: 'activities', name: 'منتزه نوفا للمغامرات', weekday: 200, weekend: 250,
     first: '08:00', last: '15:00', closes: '17:00', arrivalMinutes: 30,
     description: 'مسارات حبال وعقبات مرتفعة، ومساران للانزلاق الهوائي بطول 250 م، وجدار تسلق بارتفاع 16 م وتجربة سقوط حر من 13 م. تتضمن التجربة شايًا وقهوة وماء.',
-    note: 'تُراجع شروط المشاركة بحسب اللعبة والموعد.',
+    note: 'المدة ساعتان (انزلاق بالحبل وتسلق)، العمر 7 سنوات فأكثر، الوزن حتى 100 كجم.',
   }
 ];
 
+export const departures = {
+  wild: [['08:00','09:00','13:00','14:00'],['08:00','09:00','10:00','11:00','12:00','13:00','14:00']],
+  horse: [['07:00','08:30','10:00','14:30','16:00'],['07:00','08:30','10:00','11:30','13:00','14:30','16:00']],
+  camel: [['07:00','08:30','10:00','14:30','16:00'],['07:00','08:30','10:00','11:30','13:00','14:30','16:00']],
+  park: [['08:00','09:00','10:00','13:00','14:00','15:00'],['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00']]
+};
+export function getDepartures(id,date) {
+  const stamp=dateNumber(date);
+  return Number.isFinite(stamp)?(departures[id]?.[isWeekend(stamp)?1:0]??[]):[];
+}
 const day = 86400000;
 const riyadhDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -92,10 +102,10 @@ export function getQuote(request, today = todayInRiyadh()) {
     const date = dateNumber(request.activityDate);
     if (!activity || !Number.isFinite(date) || date < todayStamp) return error('اختر فعالية وتاريخًا من اليوم فصاعدًا.');
     if (stay && (date < stay.start || date > stay.end)) return error('اختر تاريخ فعالية بين الوصول والمغادرة.');
-    const cap = Math.min(activity.id === 'private' ? 6 : 50, stay ? request.adults + request.kids : 50);
+    const cap = Math.min(activity.id === 'private' ? 6 : activity.id === 'horse' ? 10 : 50, stay ? request.adults + request.kids : 50);
     if (!isCount(request.participants, 1, cap)) return error('عدد المشاركين يجب أن يكون بين 1 و' + cap + '.');
     const time = request.activityTime;
-    if (time && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || (activity.first && (time < activity.first || time > activity.last)))) {
+    if (time && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || (activity.first && !getDepartures(activity.id,request.activityDate).includes(time)))) {
       return error('اختر وقتًا ضمن ساعات انطلاق الفعالية.');
     }
     const extras = activity.id === 'wild' ? [request.giraffe, request.elephant] : [0, 0];
