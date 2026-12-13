@@ -1,4 +1,4 @@
-export const bookingPhone = '966535938971';
+export const bookingPhone = '966553462341';
 export function bookingLink(request, quote, guest) {
   if (quote.error || !guest.name.trim() || !/^\+?[0-9 ]{8,20}$/.test(guest.phone)) throw new Error('يرجى التحقق من بيانات الطلب');
   const lines = ['طلب حجز — منصة مستقلة / Independent booking enquiry', 'الاسم / Name: '+guest.name, 'الجوال / Phone: '+guest.phone];
