@@ -1,8 +1,8 @@
-import { bookingLink } from './nofa-whatsapp.mjs';
+import { bookingLink, enquiryReference, enquiryText } from './nofa-whatsapp.mjs';
 import { services, servicePrice, quoteServices } from './nofa-services.mjs';
 import { units } from './nofa-units.mjs';
 import { activities, getQuote, nextDate, todayInRiyadh } from './nofa-pricing.mjs';
-import { $, money, readCart, writeCart, addSelection } from './nofa-shared.mjs';
+import { $, money, readCart, writeCart, addSelection, bookingPath } from './nofa-shared.mjs';
 
 export function initBooking() {
   const en = document.documentElement.lang === 'en';
@@ -222,6 +222,37 @@ export function initBooking() {
     summary.replaceChildren(...rows);
   }
 
+  // Review card is a local enquiry, never a confirmed reservation or payment receipt.
+  let reference=enquiryReference();
+  const actions=document.createElement('div');actions.className='nofa-final-actions';
+  const clear=document.createElement('button');clear.type='button';clear.className='outline';clear.textContent=tr('مسح السلة وبدء طلب جديد','Clear basket and start again');
+  clear.onclick=()=>{if(window.confirm(tr('مسح الاختيارات والبيانات من هذا الطلب؟','Clear selections and form details?'))){form.reset();writeCart({});window.location.replace(bookingPath());}};
+  actions.append(clear);form.prepend(actions);
+  const reviewDialog=document.createElement('dialog');reviewDialog.className='nofa-enquiry-dialog';reviewDialog.setAttribute('aria-labelledby','nofa-review-title');
+  const heading=document.createElement('h2');heading.id='nofa-review-title';heading.textContent=tr('بطاقة طلب الحجز','Booking enquiry card');
+  const status=document.createElement('p');status.className='nofa-enquiry-status';status.textContent=tr('طلب غير مؤكد — ليس إيصال دفع','Unconfirmed enquiry — not a payment receipt');
+  const preview=document.createElement('pre');preview.dir='auto';preview.className='nofa-enquiry-preview';
+  const notice=document.createElement('p');notice.setAttribute('role','status');notice.className='form-note';
+  const reviewActions=document.createElement('div');reviewActions.className='nofa-final-actions';
+  function action(label,handler,primary=false){const b=document.createElement('button');b.type='button';b.className=primary?'submit-btn':'outline';b.textContent=label;b.onclick=handler;reviewActions.append(b);return b;}
+  let snapshot=null;
+  action(tr('تعديل الطلب','Edit enquiry'),()=>reviewDialog.close());
+  action(tr('تنزيل البطاقة HTML','Download card HTML'),()=>{
+    if(!snapshot)return;
+    const escape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const html='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(reference)+'</title><style>body{margin:2rem auto;padding:1rem;max-width:720px;font-family:system-ui,sans-serif;background:#f6f3eb;color:#23362b}article{background:white;border:1px solid #c6b78d;border-radius:12px;padding:1.5rem}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}h1{font-size:1.4rem}small{color:#6d5431}</style><article><h1>بطاقة طلب — نوفا الرياض</h1><small>منصة مستقلة · طلب غير مؤكد</small><pre>'+escape(snapshot.text)+'</pre></article></html>';
+    const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=reference+'.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    notice.textContent=tr('تم تجهيز البطاقة للتنزيل. تحتوي على بياناتك؛ شاركها فقط مع الجهة المقصودة.','Card prepared for download. Share its personal details only with intended recipients.');
+  });
+  action(tr('مشاركة البطاقة','Share card'),async()=>{
+    if(!snapshot)return;
+    const text=snapshot.text;
+    try{if(navigator.share){await navigator.share({title:reference,text});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);notice.textContent=tr('تم نسخ تفاصيل الطلب.','Enquiry details copied.');}else{notice.textContent=tr('استخدم تنزيل البطاقة أو انسخ النص يدويًا.','Download the card or copy the text manually.');}}
+    catch(e){if(e.name!=='AbortError')notice.textContent=tr('تعذرت المشاركة؛ استخدم تنزيل البطاقة.','Sharing unavailable; download the card instead.');}
+  });
+  action(tr('إرسال الطلب عبر واتساب','Continue to WhatsApp'),()=>{if(snapshot)window.location.assign(snapshot.link);},true);
+  reviewDialog.append(heading,status,preview,notice,reviewActions);document.body.append(reviewDialog);
+  reviewDialog.addEventListener('close',()=>{snapshot=null;preview.textContent='';notice.textContent='';});
   form.addEventListener('input', sync);
   form.addEventListener('change', sync);
   form.addEventListener('submit', event => {
@@ -229,9 +260,11 @@ export function initBooking() {
     const {request, quote} = sync();
     if (quote.error || !form.reportValidity()) return;
     try {
-      const link = bookingLink(request, quote, {name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),notes:$('notes').value.trim()});
-      const review=quote.total===null?tr('المبلغ المعروف: ','Known subtotal: ')+money(quote.knownTotal)+tr(' — السعر النهائي يتطلب التأكيد',' — final amount requires confirmation'):tr('إجمالي طلبك: ','Your enquiry total: ')+money(quote.total);
-      if(window.confirm(review+'\n'+tr('الانتقال إلى واتساب لمراجعة الطلب؟','Continue to WhatsApp to review your enquiry?')))window.location.assign(link);
+      const guest={name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),notes:$('notes').value.trim()};
+      const text=enquiryText(request,quote,guest,reference);
+      snapshot={text,link:bookingLink(request,quote,guest,reference)};
+      preview.textContent=text;
+      reviewDialog.showModal();
     } catch (error) { $('quoteBody').textContent = error.message; }
   });
   sync();
