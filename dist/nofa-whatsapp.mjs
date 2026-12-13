@@ -1,11 +1,11 @@
-export const bookingPhone = '966553462341';
+export const bookingPhone = '966535939871';
 export function enquiryReference(now=new Date(),randomBytes=globalThis.crypto.getRandomValues(new Uint8Array(8))){
  return 'NOFA-'+now.toISOString().slice(0,10).replace(/-/g,'')+'-'+Array.from(randomBytes,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
 }
 export function enquiryText(request,quote,guest,reference){
  if(quote.error||!guest.name.trim()||!/^\+?[0-9 ]{8,20}$/.test(guest.phone))throw new Error('يرجى التحقق من بيانات الطلب');
  const amount=v=>v===null?'عند الطلب':Number(v).toLocaleString('en-US')+' ر.س';
- const lines=['منتجع نوفا الرياض — طلب استفسار عبر منصة مستقلة','الرقم المرجعي: '+reference,'الحالة: طلب غير مؤكد','','بيانات مقدم الطلب','الاسم: '+guest.name,'الجوال: '+guest.phone];
+ const lines=['منتجع نوفا راديسون كوليكشن — طلب استفسار عبر منصة مستقلة','الرقم المرجعي: '+reference,'الحالة: طلب غير مؤكد','','بيانات مقدم الطلب','الاسم: '+guest.name,'الجوال: '+guest.phone];
  if(guest.email)lines.push('البريد: '+guest.email);
  if(quote.stay)lines.push('','الإقامة: '+quote.stay.unit.name_ar,'الوصول: '+request.checkin+' | المغادرة: '+request.checkout,'الليالي: '+quote.stay.nights+' | بالغون: '+request.adults+' | أطفال: '+request.kids,'تكلفة الإقامة: '+amount(quote.stay.total));
  if(quote.event)lines.push('','الفعالية: '+quote.event.activity.name,'التاريخ: '+request.activityDate+' | الوقت: '+(request.activityTime||'مرن')+' | المشاركون: '+request.participants,'التكلفة: '+amount(quote.event.total),...(request.activity==='wild'?['إطعام الزرافات: '+request.giraffe+' | إطعام الفيلة: '+request.elephant+' | الإضافات: '+amount(quote.event.extrasTotal)]:[]));
@@ -17,6 +17,7 @@ export function enquiryText(request,quote,guest,reference){
  return lines.join('\n');
 }
 export function bookingLink(request,quote,guest,reference=enquiryReference()){
+ throw new Error('WhatsApp sending is disabled pending authorization');
  const url=new URL('https://wa.me/'+bookingPhone);
  url.searchParams.set('text',enquiryText(request,quote,guest,reference));
  return url.href;

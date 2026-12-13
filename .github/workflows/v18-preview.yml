@@ -1,0 +1,25 @@
+name: V18 preserved preview checks
+on:
+  push:
+    branches: [fix/v18-preserve-design-preview]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/build-static.py
+      - run: node scripts/test-whatsapp.mjs
+      - run: node scripts/test-bookings.mjs
+      - run: diff -qr dist/media public-v18/media
+      - run: test -f public-v18/index.html && test -f public-v18/en/index.html && test -f public-v18/licenses/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nofa-v18-preserved-preview
+          path: public-v18/
+          retention-days: 3

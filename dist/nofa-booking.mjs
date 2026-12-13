@@ -1,4 +1,4 @@
-import { bookingLink, enquiryReference } from './nofa-whatsapp.mjs';
+import { enquiryText, enquiryReference } from './nofa-whatsapp.mjs';
 import { services, servicePrice, quoteServices } from './nofa-services.mjs';
 import { units } from './nofa-units.mjs';
 import { activities, getQuote, nextDate, todayInRiyadh } from './nofa-pricing.mjs';
@@ -229,7 +229,7 @@ export function initBooking() {
   clear.onclick=()=>{if(window.confirm(tr('مسح الاختيارات والبيانات من هذا الطلب؟','Clear selections and form details?'))){form.reset();writeCart({});window.location.replace(bookingPath());}};
   actions.append(clear);form.prepend(actions);
   const submit=form.querySelector('button[type="submit"]');
-  if(submit)submit.textContent=tr('إكمال الحجز عبر واتساب','Complete enquiry via WhatsApp');
+  if(submit)submit.textContent=tr('معاينة طلب الاستفسار','Preview inquiry');
   form.addEventListener('input', sync);
   form.addEventListener('change', sync);
   form.addEventListener('submit', event => {
@@ -238,8 +238,7 @@ export function initBooking() {
     if (quote.error || !form.reportValidity()) return;
     try {
       const guest={name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),notes:$('notes').value.trim()};
-      const link=bookingLink(request,quote,guest,reference);
-      window.location.assign(link);
+      const preview=document.createElement('pre'); preview.style.whiteSpace='pre-wrap'; preview.style.overflowWrap='anywhere'; preview.textContent=enquiryText(request,quote,guest,reference); $('quoteBody').replaceChildren(preview);
     } catch (error) { $('quoteBody').textContent = error.message; }
   });
   sync();

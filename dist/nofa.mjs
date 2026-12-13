@@ -28,7 +28,7 @@ function redirectLegacySection() {
 redirectLegacySection();
 window.addEventListener('hashchange', redirectLegacySection);
 
-updatePhone();
+// Contact normalization disabled in preview; no outbound contact is enabled.
 const unitsGrid = $('unitsGrid');
 const activityGrid = $('activityGrid');
 const emptyOffers = $('noSeasonalOffers');
