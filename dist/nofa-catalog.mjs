@@ -19,7 +19,7 @@ export function initUnits(grid) {
   let activePhoto = 0;
   let photoTrigger;
 
-  grid.innerHTML = units.map(unit => `
+  if (!grid.querySelector('.unit-card')) grid.innerHTML = units.map(unit => `
     <article class="unit-card">
       <div class="unit-gallery"><img src="${unit.cover}" alt="${unit.name_ar}" loading="lazy" decoding="async"></div>
       <div class="unit-body">
