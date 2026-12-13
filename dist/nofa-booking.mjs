@@ -2,7 +2,7 @@ import { bookingLink } from './nofa-whatsapp.mjs';
 import { services, servicePrice, quoteServices } from './nofa-services.mjs';
 import { units } from './nofa-units.mjs';
 import { activities, getQuote, nextDate, todayInRiyadh } from './nofa-pricing.mjs';
-import { $, money } from './nofa-shared.mjs';
+import { $, money, readCart, writeCart, addSelection } from './nofa-shared.mjs';
 
 export function initBooking() {
   const en = document.documentElement.lang === 'en';
@@ -30,7 +30,7 @@ export function initBooking() {
   };
   const unitRate = u => rateLabel(u.pricing.weekday, u.pricing.weekend, tr(' / ليلة',' / night'));
   const activityRate = a => a.id==='private' ? money(950)+tr(' / مركبة حتى 6 أشخاص',' / vehicle up to 6') : rateLabel(a.weekday, a.weekend, tr(' / شخص',' / person'));
-  const serviceRate = s => servicePrice(s);
+  const serviceRate = s => servicePrice(s,en);
   const selectedItems = new Map();
   const box = document.createElement('fieldset');
   const legend = document.createElement('legend');
@@ -49,7 +49,7 @@ export function initBooking() {
   const dateLabel=document.createElement('label');dateLabel.textContent=tr('تاريخ الخدمات','Service date');dateLabel.append(date);box.append(dateLabel);
   const itemsBox=document.createElement('div');box.append(itemsBox);
   $('serviceFields').after(box);
-  function addItem(id){
+  function addItem(id, initial={people:1,qty:1}){
     if(!id||selectedItems.has(id))return;
     const service=services.find(s=>s.id===id);if(!service)return;
     const row=document.createElement('div');row.className='f-group';
@@ -60,7 +60,7 @@ export function initBooking() {
     if(service.basis==='guest'||service.waive){qty.parentElement.hidden=true;qty.disabled=true;}
     const remove=document.createElement('button');remove.type='button';remove.className='outline';remove.textContent=tr('إزالة','Remove');
     remove.addEventListener('click',()=>{selectedItems.delete(id);row.remove();sync();});
-    row.append(remove);itemsBox.append(row);selectedItems.set(id,{people,qty});
+    people.value=String(initial.people);qty.value=String(initial.qty);row.append(remove);itemsBox.append(row);selectedItems.set(id,{people,qty});
   }
   add.addEventListener('click',()=>{addItem(picker.value);picker.value='';sync();});
   unitSel.add(new Option(tr('اختر الوحدة','Select accommodation'), ''));
@@ -72,9 +72,36 @@ export function initBooking() {
   serviceSel.add(new Option(tr('اختر الخدمة أو العرض','Select service'), ''));
   services.forEach(service => serviceSel.add(new Option(serviceName(service) + ' — ' + serviceRate(service), service.id)));
   const selection = new URLSearchParams(window.location.search);
+  let cart=readCart();
+  for(const kind of ['unit','activity','service'])if(selection.get(kind))cart=addSelection(cart,kind,selection.get(kind));
+  if(cart.unit)unitSel.value=String(cart.unit);
+  cart.services.forEach(x=>addItem(x.id,x));
+  const pickedActivities=cart.activities.filter(id=>activities.some(a=>a.id===id));
+  if(pickedActivities.length)activitySel.value=pickedActivities[0];
+  modes.value=cart.unit?(pickedActivities.length?'combined':'stay'):(pickedActivities.length?'activity':cart.services.length?'service':'stay');
+  const extraBox=document.createElement('fieldset');
+  const extraLegend=document.createElement('legend');extraLegend.textContent=tr('فعاليات إضافية','Additional activities');extraBox.append(extraLegend);
+  const extraPicker=document.createElement('select');extraPicker.setAttribute('aria-label',tr('اختر فعالية إضافية','Choose additional activity'));
+  extraPicker.add(new Option(tr('اختر فعالية','Choose activity'),''));
+  activities.forEach(a=>extraPicker.add(new Option(activityName(a)+' — '+activityRate(a),a.id)));extraBox.append(extraPicker);
+  const extraAdd=document.createElement('button');extraAdd.type='button';extraAdd.className='outline';extraAdd.textContent=tr('أضف فعالية','Add activity');extraBox.append(extraAdd);
+  const extraRows=document.createElement('div');extraBox.append(extraRows);$('activityFields').after(extraBox);
+  const extraActivities=new Map();
+  function addExtra(id){
+    const a=activities.find(x=>x.id===id);if(!a||id===activitySel.value||extraActivities.has(id))return;
+    const row=document.createElement('div');row.className='f-group';const title=document.createElement('p');title.textContent=activityName(a)+' — '+activityRate(a);row.append(title);
+    const label=document.createElement('label');label.textContent=tr('عدد المشاركين','Participants');
+    const count=document.createElement('input');count.type='number';count.min='1';count.max=String(id==='private'?6:50);count.value='1';count.required=true;label.append(count);row.append(label);
+    const remove=document.createElement('button');remove.type='button';remove.className='outline';remove.textContent=tr('إزالة','Remove');remove.onclick=()=>{extraActivities.delete(id);row.remove();sync();};row.append(remove);extraRows.append(row);extraActivities.set(id,{count,row});
+  }
+  pickedActivities.slice(1).forEach(addExtra);
+  extraAdd.onclick=()=>{addExtra(extraPicker.value);extraPicker.value='';sync();};
+  const mobileSummary=document.createElement('div');mobileSummary.className='nofa-mobile-total';mobileSummary.setAttribute('aria-live','polite');
+  const mobileText=document.createElement('strong');const mobileReview=document.createElement('button');mobileReview.type='button';mobileReview.className='outline';mobileReview.textContent=tr('مراجعة التكلفة','Review total');mobileReview.onclick=()=>$('quoteBody').scrollIntoView({block:'center',behavior:'smooth'});mobileSummary.append(mobileText,mobileReview);document.body.append(mobileSummary);
+
   const selectedService = services.find(service => service.id === selection.get('service'));
   if (selectedService) {
-    modes.value = 'service';
+    if(!cart.unit&&!pickedActivities.length)modes.value = 'service';
     serviceSel.value = selectedService.id;
     addItem(selectedService.id);
   }
@@ -82,8 +109,8 @@ export function initBooking() {
   const selectedActivity = activities.find(activity => activity.id === selection.get('activity'));
   if (selectedUnit) unitSel.value = selectedUnit.id;
   if (selectedActivity) {
-    activitySel.value = selectedActivity.id;
-    modes.value = selectedUnit ? 'combined' : 'activity';
+    if(!pickedActivities.length)activitySel.value = selectedActivity.id;
+    modes.value = unitSel.value ? 'combined' : 'activity';
   }
 
   function fieldset(id, enabled) {
@@ -107,6 +134,8 @@ export function initBooking() {
     const combined = request.mode === 'combined';
     fieldset('stayFields', request.mode === 'stay' || combined);
     fieldset('activityFields', request.mode === 'activity' || combined);
+    extraBox.hidden=!(request.mode==='activity'||combined);extraBox.disabled=extraBox.hidden;
+    if(extraActivities.has(request.activity)){extraActivities.get(request.activity).row.remove();extraActivities.delete(request.activity);}
     fieldset('serviceFields', false);
     date.required=selectedItems.size>0;date.disabled=!selectedItems.size;date.min=today;date.max=combined||request.mode==='stay'?checkout.value:'';
     $('serviceDate').min = today;
@@ -131,6 +160,19 @@ export function initBooking() {
       if(!request.serviceDate||request.serviceDate<today||(quote.stay&&(request.serviceDate<request.checkin||request.serviceDate>request.checkout)))quote={error:tr('اختر تاريخ الخدمات ضمن الفترة المناسبة','Choose a valid service date')};
       else {const sq=quoteServices(items,Boolean(quote.stay),request.adults+request.kids);if(sq.error)quote=sq;else quote={...quote,serviceLines:sq.lines,knownTotal:quote.knownTotal+sq.knownTotal,total:quote.total===null||sq.total===null?null:quote.total+sq.total};}
     }
+    if(!quote.error&&(request.mode==='activity'||combined)){
+      const additional=[];
+      for(const [id,x] of extraActivities){
+        const n=x.count.valueAsNumber;
+        if(combined&&n>request.adults+request.kids){quote={error:tr('عدد المشاركين يتجاوز عدد النزلاء','Participants exceed staying guests')};break;}
+        const q=getQuote({...request,mode:'activity',activity:id,participants:n,activityTime:'',giraffe:0,elephant:0},today);
+        if(q.error){quote=q;break;}
+        additional.push({...q.event,participants:n,date:request.activityDate});
+      }
+      if(!quote.error){const extraTotal=additional.reduce((sum,e)=>sum+(e.total??0),0);quote={...quote,extraEvents:additional,knownTotal:quote.knownTotal+extraTotal,total:quote.total===null||additional.some(e=>e.total===null)?null:quote.total+extraTotal};}
+    }
+    writeCart({unit:(request.mode==='stay'||combined)?request.unit:null,activities:(request.mode==='activity'||combined)?[request.activity,...extraActivities.keys()].filter(Boolean):[],services:items});
+    mobileText.textContent=quote.error?tr('أكمل تفاصيل الحجز','Complete booking details'):quote.total===null?tr('المبلغ المعروف: ','Known subtotal: ')+money(quote.knownTotal):tr('الإجمالي: ','Total: ')+money(quote.total);
     renderQuote(quote, request);
     return { request, quote };
   }
@@ -174,6 +216,7 @@ export function initBooking() {
       rows.push(line(tr('تكلفة الفعالية','Activity subtotal'), event.total === null ? tr('السعر عند الطلب','Price on request') : money(event.total - event.extrasTotal)));
       if (event.extrasTotal) rows.push(line(tr('إطعام الحيوانات','Animal feeding'), money(event.extrasTotal)));
     }
+    for(const e of quote.extraEvents||[])rows.push(line(activityName(e.activity)+' × '+e.participants,e.total===null?tr('السعر عند الطلب','On request'):money(e.total)));
     if (quote.total !== null) rows.push(line(tr('الإجمالي التقديري','Estimated total'), money(quote.total), 'quote-total'));
     else if (quote.knownTotal) rows.push(line(tr('المبلغ المحسوب · إجمالي الطلب يُؤكَّد لاحقًا','Known subtotal; final total pending'), money(quote.knownTotal), 'quote-total'));
     summary.replaceChildren(...rows);
@@ -187,7 +230,8 @@ export function initBooking() {
     if (quote.error || !form.reportValidity()) return;
     try {
       const link = bookingLink(request, quote, {name:$('gname').value.trim(),phone:$('guestPhone').value.trim(),email:$('guestEmail').value.trim(),notes:$('notes').value.trim()});
-      window.location.assign(link);
+      const review=quote.total===null?tr('المبلغ المعروف: ','Known subtotal: ')+money(quote.knownTotal)+tr(' — السعر النهائي يتطلب التأكيد',' — final amount requires confirmation'):tr('إجمالي طلبك: ','Your enquiry total: ')+money(quote.total);
+      if(window.confirm(review+'\n'+tr('الانتقال إلى واتساب لمراجعة الطلب؟','Continue to WhatsApp to review your enquiry?')))window.location.assign(link);
     } catch (error) { $('quoteBody').textContent = error.message; }
   });
   sync();
