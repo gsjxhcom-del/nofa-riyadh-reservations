@@ -6,6 +6,8 @@ export function bookingLink(request, quote, guest) {
   if (quote.stay) lines.push('الإقامة / Stay: '+quote.stay.unit.name_ar, 'Check-in: '+request.checkin, 'Check-out: '+request.checkout, 'Adults: '+request.adults, 'Children: '+request.kids);
   if (quote.event) lines.push('Activity: '+quote.event.activity.name, 'Date: '+request.activityDate, 'Time: '+(request.activityTime || 'Flexible'), 'Participants: '+request.participants, ...(request.activity==='wild'?['Giraffe feeding: '+request.giraffe,'Elephant feeding: '+request.elephant]:[]));
   if (quote.service) lines.push('Service: '+quote.service.name, 'Date: '+request.serviceDate, 'Guests: '+request.servicePeople);
+  for (const item of quote.serviceLines || []) lines.push('Service: '+item.name+' | Date: '+request.serviceDate+' | Guests: '+item.people+' | Quantity: '+item.qty+' | '+(item.total===null?'Price on request':item.total+' SAR'));
+  if (quote.total===null && quote.knownTotal) lines.push('Known subtotal: '+quote.knownTotal+' SAR; remaining price on request');
   if (guest.notes) lines.push('Notes: '+guest.notes);
   if (quote.total !== null) lines.push('Estimated total: '+quote.total+' SAR');
   lines.push('طلب استفسار فقط؛ السعر والتوفر يخضعان للتأكيد. Enquiry only; price and availability subject to confirmation.');
