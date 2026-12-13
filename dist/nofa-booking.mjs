@@ -57,10 +57,17 @@ export function initBooking() {
     const input=(label,max)=>{const l=document.createElement('label');l.textContent=label;const x=document.createElement('input');x.type='number';x.min='1';x.max=String(max);x.value='1';x.required=true;l.append(x);row.append(l);return x;};
     const people=input(tr('عدد المستفيدين','Participants'),service.max||750);
     const qty=input(tr('الكمية (جلسات / ساعات / ليالٍ / باقات حسب الخدمة)','Quantity (sessions / hours / nights / packages)'),30);
-    if(service.basis==='guest'||service.waive){qty.parentElement.hidden=true;qty.disabled=true;}
+    if(service.basis==='guest'||service.waive||service.basis==='safari-tea'){qty.parentElement.hidden=true;qty.disabled=true;}
     const remove=document.createElement('button');remove.type='button';remove.className='outline';remove.textContent=tr('إزالة','Remove');
     remove.addEventListener('click',()=>{selectedItems.delete(id);row.remove();sync();});
-    people.value=String(initial.people);qty.value=String(initial.qty);row.append(remove);itemsBox.append(row);selectedItems.set(id,{people,qty});
+    people.value=String(initial.people);qty.value=String(service.basis==='safari-tea'?1:initial.qty);const entry={people,qty};
+    if(service.basis==='safari-tea'){
+      people.parentElement.firstChild.nodeValue=tr('عدد المشاركين المدفوعين للسفاري','Paying safari participants');
+      const l=document.createElement('label');l.textContent=tr('وقت انطلاق السفاري','Safari departure');
+      const departure=document.createElement('select');departure.add(new Option(tr('1 ظهرًا (الوصول 12:30)','1 PM (arrive 12:30 PM)'),'13:00'));departure.add(new Option(tr('2 ظهرًا (الوصول 1:30)','2 PM (arrive 1:30 PM)'),'14:00'));departure.value=initial.departure==='14:00'?'14:00':'13:00';l.append(departure);row.append(l);entry.departure=departure;
+      for(const [key,label] of [['infants',tr('أطفال دون سنتين (السفاري مجاني)','Children under 2 (free safari)')],['giraffe',tr('إطعام الزرافات (+50 للشخص)','Giraffe feeding (+50 per person)')],['elephant',tr('إطعام الفيلة (+50 للشخص)','Elephant feeding (+50 per person)')]]){const field=input(label,50);field.min='0';field.value=String(initial[key]??0);entry[key]=field;}
+    }
+    row.append(remove);itemsBox.append(row);selectedItems.set(id,entry);
   }
   add.addEventListener('click',()=>{addItem(picker.value);picker.value='';sync();});
   unitSel.add(new Option(tr('اختر الوحدة','Select accommodation'), ''));
@@ -153,9 +160,10 @@ export function initBooking() {
       input.disabled = !feeding;
       input.max = participants.valueAsNumber || 50;
     }
-    const items=Array.from(selectedItems,([id,x])=>({id,people:x.people.valueAsNumber,qty:x.qty.valueAsNumber}));
+    const items=Array.from(selectedItems,([id,x])=>({id,people:x.people.valueAsNumber,qty:x.qty.valueAsNumber,...(x.departure?{departure:x.departure.value,infants:x.infants.valueAsNumber,giraffe:x.giraffe.valueAsNumber,elephant:x.elephant.valueAsNumber}:{})}));
     let quote=request.mode==='service'?{stay:null,event:null,total:0,knownTotal:0}:getQuote(request,today);
     if(!quote.error&&request.mode==='service'&&!items.length)quote={error:tr('اختر خدمة واحدة على الأقل','Select at least one service')};
+    if(!quote.error&&items.some(x=>x.id==='events-safari-tea')&&(request.mode==='activity'||combined)&&(request.activity==='wild'||extraActivities.has('wild')))quote={error:tr('برنامج السفاري والشاي يشمل العربة المكشوفة؛ احذف الجولة المكررة','Safari and tea includes the open vehicle safari; remove the duplicate tour')};
     if(!quote.error&&items.length){
       if(!request.serviceDate||request.serviceDate<today||(quote.stay&&(request.serviceDate<request.checkin||request.serviceDate>request.checkout)))quote={error:tr('اختر تاريخ الخدمات ضمن الفترة المناسبة','Choose a valid service date')};
       else {const sq=quoteServices(items,Boolean(quote.stay),request.adults+request.kids,request.serviceDate);if(sq.error)quote=sq;else quote={...quote,serviceLines:sq.lines,knownTotal:quote.knownTotal+sq.knownTotal,total:quote.total===null||sq.total===null?null:quote.total+sq.total};}
@@ -206,7 +214,7 @@ export function initBooking() {
       summary.replaceChildren(...rows);
       return;
     }
-    for(const item of quote.serviceLines||[])rows.push(line(serviceName(services.find(s=>s.id===item.id)),item.range?money(item.range[0])+' – '+money(item.range[1]):item.total===null?tr('يؤكد السعر أو خصم الرصيد','Price or credit redemption pending'):money(item.total)+(item.rateNote?tr(' · العطلات 300 للشخص',' · Holidays 300/person'):'')));
+    for(const item of quote.serviceLines||[])rows.push(line(serviceName(services.find(s=>s.id===item.id)),item.partial!==null&&item.partial!==undefined?money(item.partial)+tr(' للسفاري والإضافات + سعر الشاي عند التأكيد',' safari and extras + tea quote'):item.range?money(item.range[0])+' – '+money(item.range[1]):item.total===null?tr('يؤكد السعر أو خصم الرصيد','Price or credit redemption pending'):money(item.total)+(item.rateNote?tr(' · العطلات 300 للشخص',' · Holidays 300/person'):'')));
     if (quote.service) rows.push(line(serviceName(quote.service), tr('السعر والتوفر عند المراجعة','Price and availability on request')));
     if (stay) {
       rows.push(line(tr('تكلفة الإقامة','Stay subtotal'), stay.total === null ? tr('السعر عند الطلب','Price on request') : money(stay.total)));
