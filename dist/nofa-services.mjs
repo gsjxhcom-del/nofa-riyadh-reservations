@@ -103,4 +103,9 @@ export const services = [
     "id": "offers-26",
     "name": "سفاري الخيل للمجموعات"
   }
+,
+  {"id":"day-pass","name":"تذكرة الدخول اليومية"},
+  {"id":"game-room","name":"غرفة الألعاب"},
+  {"id":"pedal-boats","name":"قوارب البدال"},
+  {"id":"tea-room","name":"حفلة الشاي والمناسبات (African Tea Room)"}
 ];
