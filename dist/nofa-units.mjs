@@ -109,9 +109,9 @@ export const units = [
     "pricing": {
       "currency": "SAR",
       "unit": "per_night",
-      "weekday": null,
-      "weekend": null,
-      "display_ar": "حسب الطلب (لم يتم تحديد السعر بعد)"
+      "weekday": 4500,
+      "weekend": 4500,
+      "display_ar": "4,500 ر.س / ليلة لجميع الأيام"
     },
     "photos": [
       {
