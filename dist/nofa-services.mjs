@@ -194,7 +194,10 @@ export const services = [
     "basis": "person"
   }
 ];
-export function servicePrice(s){return s.basis==='guest'?'مجاني للنزلاء — سعر الزائر عند الطلب':s.price.toLocaleString('en-US')+' ر.س / '+s.unit+(s.waive?' · مجاني للمستفيد من العلاج':'');}
+const enUnits=["60-minute session","session","person","basic package","included with stay","person","room / half day","hall / day","room up to 12 guests","basic package","package","person / hour","person / session","person / 18 holes","person / round","included with stay","person / hour (tennis)","included with stay","person / film","person / hour","included with stay","included with stay","night","night for two","night for two","person / hour","person"];
+const enNames=["Amani treatments","Moroccan hammam","Jacuzzi and steam room","Hair and nail salon","Fitness","Ladies outdoor pool","Business meetings","Conferences","Private dining","Weddings","Bridal and honeymoon","Padel","Kayaking","Golf","Mini golf","Billiards and table tennis","Tennis","Cycling and running","Cinema","Bowling","Indoor adventure playground","Kids club","Family holiday package","Aquarabia package","Six Flags package","Group horse safari","Volleyball"];
+export function localizedServiceName(s,en=false){return en?enNames[services.indexOf(s)]||s.name:s.name;}
+export function servicePrice(s,en=false){if(en)return s.basis==='guest'?'Included for staying guests — visitor price on request':s.price.toLocaleString('en-US')+' SAR / '+enUnits[services.indexOf(s)]+(s.waive?' · included for treatment recipients':'');return s.basis==='guest'?'مجاني للنزلاء — سعر الزائر عند الطلب':s.price.toLocaleString('en-US')+' ر.س / '+s.unit+(s.waive?' · مجاني للمستفيد من العلاج':'');}
 export function quoteServices(items, hasStay, guests) {
  const lines=[];const ids=new Set();
  const treated=items.filter(x=>['spa-1','spa-2'].includes(x.id)).reduce((n,x)=>n+x.people,0);
