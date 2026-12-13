@@ -9,6 +9,7 @@ function range(first, last) {
 
 function rates(weekday, weekend, unit) {
   if (weekday === null) return 'السعر عند الطلب';
+  if (weekday === weekend) return money(weekday) + ' <small>' + unit + '</small>';
   return money(weekday) + ' وسط الأسبوع · ' + money(weekend) + ' الجمعة والسبت <small>' + unit + '</small>';
 }
 
@@ -93,7 +94,7 @@ export function initActivities(grid) {
       <p>${activity.description}</p>
       ${activity.first ? `<p><b>الانطلاق يوميًا</b> · ${range(activity.first, activity.last)}<br><b>الإغلاق</b> · <bdi dir="ltr">${activity.closes}</bdi><br><b>الحضور</b> · قبل الموعد بـ${activity.arrivalMinutes} دقيقة.</p>` : ''}
       <p>${activity.note}</p>
-      <p class="activity-price">${rates(activity.weekday, activity.weekend, 'للشخص')}</p>
+      <p class="activity-price">${rates(activity.weekday, activity.weekend, activity.id === 'private' ? 'للمركبة حتى 6 أشخاص' : 'للشخص')}</p>
       <a class="book-mini" href="/booking/?activity=${activity.id}">اختر التجربة</a>
     </article>`).join('');
 }
