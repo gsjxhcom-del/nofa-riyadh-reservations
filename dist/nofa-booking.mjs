@@ -1,7 +1,7 @@
 import { bookingLink } from './nofa-whatsapp.mjs';
 import { services } from './nofa-services.mjs';
 import { units } from './nofa-units.mjs';
-import { activities, getQuote, nextDate, todayInRiyadh } from './nofa-pricing.mjs';
+import { activities, getQuote, nextDate, todayInRiyadh, getDepartures, servicePriceText } from './nofa-pricing.mjs';
 import { $, money } from './nofa-shared.mjs';
 
 export function initBooking() {
@@ -9,7 +9,7 @@ export function initBooking() {
   const tr = (ar, english) => en ? english : ar;
   const unitNames = ['Bungalow with private pool','Luxury one-bedroom villa','Royal two-bedroom villa','Terrace villa','Collection two-bedroom villa','Family two-bedroom villa','Family three-bedroom villa'];
   const activityNames = {wild:'Wildlife safari',private:'Private vehicle safari',horse:'Horse safari',camel:'Camel safari',park:'Adventure park'};
-  const serviceNames = ['Amani treatments','Moroccan hammam','Jacuzzi and steam room','Hair and nail salon','Fitness','Ladies outdoor pool','Business meetings','Conferences','Private dining','Weddings','Bridal and honeymoon','Padel','Kayaking','Golf','Mini golf','Billiards and table tennis','Tennis and volleyball','Cycling and running','Cinema','Bowling','Indoor adventure playground','Kids club','Family holiday package','Aquarabia package','Six Flags package','Group horse safari'];
+  const serviceNames = ['Amani treatments','Moroccan hammam','Jacuzzi and steam room','Hair and nail salon','Fitness','Ladies outdoor pool','Business meetings','Conferences','Private dining','Weddings','Bridal and honeymoon','Padel','Kayaking','Golf','Mini golf','Billiards and table tennis','Tennis and volleyball','Cycling and running','Cinema','Bowling','Indoor adventure playground','Kids club','Family holiday package','Aquarabia package','Six Flags package','Group horse safari','Day Pass','Games room','Pedal boats','Afternoon tea and occasions'];
   const unitName = u => en ? unitNames[u.id-1] : u.name_ar;
   const activityName = a => en ? activityNames[a.id] : a.name;
   const serviceName = s => en ? serviceNames[services.indexOf(s)] : s.name;
@@ -27,11 +27,11 @@ export function initBooking() {
   unitSel.add(new Option(tr('اختر الوحدة','Select accommodation'), ''));
   units.forEach(unit => unitSel.add(new Option(unitName(unit), unit.id)));
   activitySel.add(new Option(tr('اختر الفعالية','Select activity'), ''));
-  activities.forEach(activity => activitySel.add(new Option(activityName(activity), activity.id)));
+  activities.forEach(activity => activitySel.add(new Option(activityName(activity) + (activity.weekday===null?'':' · '+activity.weekday+' / '+activity.weekend+' SAR'), activity.id)));
 
   const serviceSel = $('serviceSel');
   serviceSel.add(new Option(tr('اختر الخدمة أو العرض','Select service'), ''));
-  services.forEach(service => serviceSel.add(new Option(serviceName(service), service.id)));
+  services.forEach(service => serviceSel.add(new Option(serviceName(service) + (servicePriceText(service.id,en)?' · '+servicePriceText(service.id,en):''), service.id)));
   const selection = new URLSearchParams(window.location.search);
   const selectedService = services.find(service => service.id === selection.get('service'));
   if (selectedService) {
@@ -76,13 +76,17 @@ export function initBooking() {
     const activity = activities.find(item => item.id === request.activity);
     activityTime.min = activity?.first ?? '';
     activityTime.max = activity?.last ?? '';
-    $('timeHint').textContent = activity?.first ? tr('أول انطلاق ','First departure ') + activity.first + tr(' · آخر انطلاق ',' · Last departure ') + activity.last : '';
+    $('timeHint').textContent = getDepartures(request.activity,request.activityDate).join(' · ');
     const feeding = request.mode !== 'stay' && request.activity === 'wild';
     $('safariExtras').hidden = !feeding;
     for (const input of [$('giraffe'), $('elephant')]) {
       input.disabled = !feeding;
       input.max = participants.valueAsNumber || 50;
     }
+    let rateHint=$('visibleActivityRate');
+    if(!rateHint){ rateHint=document.createElement('p');rateHint.id='visibleActivityRate';rateHint.className='activity-price';rateHint.setAttribute('aria-live','polite');$('quoteBody').before(rateHint); }
+    const selected=services.find(x=>x.id===request.service);
+    rateHint.textContent=request.mode==='service'&&selected?servicePriceText(selected.id,en):request.mode!=='stay'&&activity&&activity.weekday!==null?tr('الأحد–الخميس ','Sun–Thu ')+activity.weekday+' SAR · '+tr('الجمعة–السبت ','Fri–Sat ')+activity.weekend+' SAR'+(activity.id==='wild'?tr(' · دون سنتين مجانًا؛ عدد المشاركين المدفوعين فقط.',' · Under 2 free; enter paying participants only.'):''):'';
     const quote = getQuote(request, today);
     renderQuote(quote);
     return { request, quote };
@@ -107,7 +111,8 @@ export function initBooking() {
       return;
     }
     const rows = [];
-    if (quote.service) rows.push(line(serviceName(quote.service), tr('السعر والتوفر عند المراجعة','Price and availability on request')));
+    if (quote.service) rows.push(line(serviceName(quote.service), servicePriceText(quote.service.id,en)||tr('السعر والتوفر عند المراجعة','Price and availability on request')));
+    if(quote.range) rows.push(line(tr('إجمالي تقديري للدخول','Estimated day pass total'),money(quote.range[0])+' – '+money(quote.range[1])));
     if (stay) {
       rows.push(line(unitName(stay.unit), stay.total === null ? tr('السعر عند الطلب','Price on request') : money(stay.total)));
       rows.push(line(tr('الليالي','Nights'), stay.weekdayNights + tr(' وسط الأسبوع · ',' weekday · ') + stay.weekendNights + tr(' نهاية الأسبوع',' weekend')));
