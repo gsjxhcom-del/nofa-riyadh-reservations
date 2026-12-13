@@ -97,13 +97,25 @@ if(!$('bookForm')){
   panel.hidden=!items.length;summary.textContent=items.length+' '+tr('اختيارات · الأسعار أدناه','selections · rates below');list.replaceChildren();
   for(const [kind,id] of items){const row=document.createElement('div');const text=document.createElement('span');text.textContent=nameOf(kind,id)+' — '+rateOf(kind,id);const remove=document.createElement('button');remove.type='button';remove.className='outline';remove.textContent=tr('إزالة','Remove');remove.onclick=()=>{const c=readCart();if(kind==='unit')c.unit=null;if(kind==='activity')c.activities=c.activities.filter(x=>x!==id);if(kind==='service')c.services=c.services.filter(x=>x.id!==id);writeCart(c);render();};row.append(text,remove);list.append(row);}
  }
+ const category=location.pathname.replace(/^\/en\//,'/').split('/').filter(Boolean)[0]||'home';
+ const pageItems=category==='safari'?activities.filter(a=>a.category==='safari').map(a=>['activity',a.id]):category==='activities'?[...activities.filter(a=>a.category==='activities').map(a=>['activity',a.id]),...services.filter(s=>s.id.startsWith('activities-')).map(s=>['service',s.id])]:['spa','sports','events','offers'].includes(category)?services.filter(s=>s.id.startsWith(category+'-')&&s.id!=='sports-volleyball').map(s=>['service',s.id]):[];
+ const existing=new Set(Array.from(document.querySelectorAll('article a[href*="booking/?"]')).filter(a=>!a.closest('[hidden]')).map(a=>{const u=new URL(a.href,location.href);const k=['unit','activity','service'].find(k=>u.searchParams.has(k));return k+':'+u.searchParams.get(k);}));
+ const missing=pageItems.filter(([k,id])=>!existing.has(k+':'+id));
+ if(missing.length){
+  const section=document.createElement('section');const container=document.createElement('div');container.className='container';
+  const heading=document.createElement('h2');heading.textContent=tr('الأسعار المعتمدة في منصة الحجز','Booking platform rates');container.append(heading);
+  const note=document.createElement('p');note.textContent=tr('تخضع المواعيد والتوفر وشروط الاستفادة للتأكيد.','Dates, availability and eligibility are subject to confirmation.');container.append(note);
+  const grid=document.createElement('div');grid.className='directory-grid service-grid';
+  for(const [kind,id] of missing){const card=document.createElement('article');const h=document.createElement('h3');h.textContent=nameOf(kind,id);const link=document.createElement('a');link.className='book-mini';link.href=bookingPath()+'?'+kind+'='+encodeURIComponent(id);link.textContent=tr('اختر للحجز','Select for booking');card.append(h,link);grid.append(card);}
+  container.append(grid);section.append(container);$('main')?.append(section);
+ }
  for(const link of document.querySelectorAll('a[href*="booking/?"]')){
   const u=new URL(link.href,location.href);if(u.origin!==location.origin)continue;
   const kind=['unit','activity','service'].find(k=>u.searchParams.has(k));if(!kind)continue;
   const id=u.searchParams.get(kind);if(!nameOf(kind,id))continue;
   const card=link.closest('article');if(card){
     const price=document.createElement('p');price.className='activity-price';price.textContent=rateOf(kind,id)+(kind==='service'&&id==='sports-17'?tr(' · الكرة الطائرة مجانية',' · Volleyball is free'):'');
-    if(!card.querySelector('.activity-price,.unit-price'))link.before(price);
+    if(!card.querySelector('.activity-price,.unit-price'))link.before(price);else if(en){const old=card.querySelector('.activity-price,.unit-price');old.textContent=price.textContent;}
     const add=document.createElement('button');add.type='button';add.className='outline';add.textContent=tr('أضف إلى الحجز','Add to booking');add.onclick=()=>{writeCart(addSelection(readCart(),kind,id));render();add.textContent=tr('تمت الإضافة','Added');};link.before(add);
     if(kind==='service'&&id==='sports-17'){const extra=document.createElement('button');extra.type='button';extra.className='outline';extra.textContent=tr('أضف الكرة الطائرة','Add volleyball');extra.onclick=()=>{writeCart(addSelection(readCart(),'service','sports-volleyball'));render();};link.before(extra);}
   }
